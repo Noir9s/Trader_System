@@ -1,6 +1,6 @@
 # Trade Analyzer
 
-**Version 1.1** · Created by **Nine**
+**Version 1.2** · Created by **Nine**
 
 A personal chart analysis app. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), and reads several timeframes at once. A buy or sell signal is only confirmed after several consecutive readings point in the same direction.
 

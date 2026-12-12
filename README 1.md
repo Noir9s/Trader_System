@@ -10,7 +10,7 @@ the instrument list and live ticks to the app.
 | --- | --- |
 | `EXN_API_KEY` | your read-only API key identifier (starts with `exnsk-`) |
 | `EXN_PRIVATE_KEY` | your private signing key (128 hex characters, or the PEM text if you generated your own) |
-| `EXN_ACCOUNT_ID` | the trading account number to read |
+| `EXN_ACCOUNT_IDS` | your account numbers separated by commas, without `#`, for example `111111,222222` (demo and real). `EXN_ACCOUNT_ID` with a single number also works |
 | `EXN_GATEWAY` | the Gateway host from the DNS widget in Exness API management, with `https://` |
 | `RELAY_TOKEN` | a long password you invent; the app sends it to use the relay |
 | `ALLOWED_ORIGIN` | your app address, for example `https://yourname.github.io` |

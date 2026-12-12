@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Trade Analyzer relay for the Exness Trader API (read-only market data).
 // Created by Nine. Runs on a free Cloudflare Worker. Keeps your keys on the server,
 // signs each request (Ed25519) and gives the app simple JSON and WebSocket endpoints.
@@ -6,7 +7,7 @@ const EMPTY_HASH = '47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU';
 const TFS = ['S1', 'S5', 'S15', 'M1', 'M3', 'M5', 'M10', 'M15', 'M30', 'H1', 'H2', 'H4', 'D1', 'W1', 'MN'];
 const NAME = /^[A-Za-z0-9._-]{1,11}$/;
 const enc = new TextEncoder();
-let KEY = null, AP = null, APT = 0, MAXC = 0;
+let KEY = null, APS = {}, MAXC = {};
 
 class Err extends Error { constructor(c, m) { super(m); this.code = c; } }
 const b64u = b => { let s = ''; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -43,21 +44,22 @@ async function signed(env, base, path) {
   };
 }
 
-async function accessPoint(env, force) {
-  if (AP && !force && Date.now() - APT < 3600e3) return AP;
-  const s = await signed(env, env.EXN_GATEWAY.replace(/\/$/, ''), `/v1/trading/access-point?account_id=${env.EXN_ACCOUNT_ID}`);
+async function accessPoint(env, acc, force) {
+  const c = APS[acc];
+  if (c && !force && Date.now() - c.t < 3600e3) return c.u;
+  const s = await signed(env, env.EXN_GATEWAY.replace(/\/$/, ''), `/v1/trading/access-point?account_id=${acc}`);
   const r = await fetch(s.url, { headers: s.headers });
   if (!r.ok) throw new Err(r.status, 'Gateway error: ' + (await r.text()).slice(0, 300));
-  AP = (await r.json()).access_point.replace(/\/$/, '');
-  APT = Date.now();
-  return AP;
+  const u = (await r.json()).access_point.replace(/\/$/, '');
+  APS[acc] = { u, t: Date.now() };
+  return u;
 }
 
-async function call(env, path) {
+async function call(env, acc, path) {
   for (let i = 0; i < 2; i++) {
     let r;
     try {
-      const s = await signed(env, await accessPoint(env, i > 0), path);
+      const s = await signed(env, await accessPoint(env, acc, i > 0), path);
       r = await fetch(s.url, { headers: s.headers });
     } catch (e) { if (i === 0) continue; throw e; }
     if (r.ok) return r.json();
@@ -71,11 +73,11 @@ const findKey = (o, k) => {
   return 0;
 };
 
-async function ws(env, u) {
+async function ws(env, u, acc) {
   const inst = u.searchParams.get('instruments') || '';
   if (!NAME.test(inst)) return new Response('bad instrument', { status: 400 });
-  const ap = await accessPoint(env);
-  const s = await signed(env, ap, `/v1/server-events/accounts/${env.EXN_ACCOUNT_ID}/ws/ticks`);
+  const ap = await accessPoint(env, acc);
+  const s = await signed(env, ap, `/v1/server-events/accounts/${acc}/ws/ticks`);
   const up = await fetch(s.url, { headers: { ...s.headers, Upgrade: 'websocket' } });
   const upstream = up.webSocket;
   if (!upstream) return new Response('upstream refused: ' + up.status, { status: 502 });
@@ -96,23 +98,33 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET' } });
     if (!env.RELAY_TOKEN || u.searchParams.get('token') !== env.RELAY_TOKEN) return js({ error: 'unauthorized' }, 401);
     try {
-      const id = env.EXN_ACCOUNT_ID;
+      const ids = (env.EXN_ACCOUNT_IDS || env.EXN_ACCOUNT_ID || '').split(',').map(x => x.trim().replace('#', '')).filter(Boolean);
+      if (u.pathname === '/api/accounts') {
+        const out = [];
+        for (const a of ids) {
+          try { const j = await call(env, a, `/v1/configuration/accounts/${a}/account`); out.push({ id: a, demo: !!j.is_demo, name: j.account_name || '', type: j.account_type || '' }); }
+          catch (e) { out.push({ id: a, demo: null }); }
+        }
+        return js({ accounts: out });
+      }
+      const id = u.searchParams.get('account') || ids[0];
+      if (!ids.includes(id)) return js({ error: 'unknown account' }, 400);
       if (u.pathname === '/api/instruments') {
-        return js(await call(env, `/v1/configuration/accounts/${id}/instruments?tradable_only=true`));
+        return js(await call(env, id, `/v1/configuration/accounts/${id}/instruments?tradable_only=true`));
       }
       if (u.pathname === '/api/candles') {
         const inst = u.searchParams.get('instrument') || '', tf = u.searchParams.get('timeframe') || '';
         if (!NAME.test(inst) || !TFS.includes(tf)) return js({ error: 'bad instrument or timeframe' }, 400);
-        if (!MAXC) { try { MAXC = +findKey(await call(env, `/v1/configuration/accounts/${id}/limits`), 'max_candles_per_request') || 0; } catch (e) {} }
+        if (!MAXC[id]) { try { MAXC[id] = +findKey(await call(env, id, `/v1/configuration/accounts/${id}/limits`), 'max_candles_per_request') || 0; } catch (e) {} }
         let n = Math.max(1, parseInt(u.searchParams.get('count') || '300', 10) || 300);
-        if (MAXC) n = Math.min(n, MAXC);
+        if (MAXC[id]) n = Math.min(n, MAXC[id]);
         const qs = `instrument=${inst}&price_type=bid&timeframe=${tf}&from=${encodeURIComponent(new Date().toISOString())}&count=-${n}`;
-        const j = await call(env, `/v1/market-data/accounts/${id}/candles?${qs}`);
+        const j = await call(env, id, `/v1/market-data/accounts/${id}/candles?${qs}`);
         return js({ candles: (j.candles || []).map(c => ({ t: Date.parse(c.time), o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume || 0 })) });
       }
       if (u.pathname === '/ws') {
         if (req.headers.get('Upgrade') !== 'websocket') return js({ error: 'websocket expected' }, 426);
-        return await ws(env, u);
+        return await ws(env, u, id);
       }
       return js({ error: 'not found' }, 404);
     } catch (e) {
