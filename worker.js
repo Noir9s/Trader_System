@@ -1,0 +1,122 @@
+// Trade Analyzer relay for the Exness Trader API (read-only market data).
+// Created by Nine. Runs on a free Cloudflare Worker. Keeps your keys on the server,
+// signs each request (Ed25519) and gives the app simple JSON and WebSocket endpoints.
+const UA = 'TradeAnalyzer/1.1 (by Nine)';
+const EMPTY_HASH = '47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU';
+const TFS = ['S1', 'S5', 'S15', 'M1', 'M3', 'M5', 'M10', 'M15', 'M30', 'H1', 'H2', 'H4', 'D1', 'W1', 'MN'];
+const NAME = /^[A-Za-z0-9._-]{1,11}$/;
+const enc = new TextEncoder();
+let KEY = null, AP = null, APT = 0, MAXC = 0;
+
+class Err extends Error { constructor(c, m) { super(m); this.code = c; } }
+const b64u = b => { let s = ''; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const hex = h => Uint8Array.from(h.match(/../g).map(x => parseInt(x, 16)));
+
+async function getKey(env) {
+  if (KEY) return KEY;
+  const raw = (env.EXN_PRIVATE_KEY || '').trim();
+  let der;
+  if (raw.includes('BEGIN')) {
+    der = Uint8Array.from(atob(raw.replace(/-----[^-]+-----|\s/g, '')), c => c.charCodeAt(0));
+  } else {
+    der = new Uint8Array(48);
+    der.set([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20]);
+    der.set(hex(raw.slice(0, 64)), 16);
+  }
+  KEY = await crypto.subtle.importKey('pkcs8', der, { name: 'Ed25519' }, false, ['sign']);
+  return KEY;
+}
+
+async function signed(env, base, path) {
+  const ts = Date.now();
+  const data = enc.encode(JSON.stringify({
+    api_key: env.EXN_API_KEY, idempotency_key: '', timestamp: ts, sign_version: 1,
+    method: 'GET', path, body_hash: EMPTY_HASH
+  }));
+  const sig = await crypto.subtle.sign('Ed25519', await getKey(env), data);
+  return {
+    url: base + path,
+    headers: {
+      'User-Agent': UA, 'EXN-API-KEY': env.EXN_API_KEY, 'EXN-IDEMPOTENCY-KEY': '',
+      'EXN-TIMESTAMP': String(ts), 'EXN-SIGN-VERSION': '1', 'EXN-DATA': b64u(data), 'EXN-SIGN': b64u(sig)
+    }
+  };
+}
+
+async function accessPoint(env, force) {
+  if (AP && !force && Date.now() - APT < 3600e3) return AP;
+  const s = await signed(env, env.EXN_GATEWAY.replace(/\/$/, ''), `/v1/trading/access-point?account_id=${env.EXN_ACCOUNT_ID}`);
+  const r = await fetch(s.url, { headers: s.headers });
+  if (!r.ok) throw new Err(r.status, 'Gateway error: ' + (await r.text()).slice(0, 300));
+  AP = (await r.json()).access_point.replace(/\/$/, '');
+  APT = Date.now();
+  return AP;
+}
+
+async function call(env, path) {
+  for (let i = 0; i < 2; i++) {
+    let r;
+    try {
+      const s = await signed(env, await accessPoint(env, i > 0), path);
+      r = await fetch(s.url, { headers: s.headers });
+    } catch (e) { if (i === 0) continue; throw e; }
+    if (r.ok) return r.json();
+    if (i === 0 && r.status >= 500) continue;
+    throw new Err(r.status, (await r.text()).slice(0, 300));
+  }
+}
+
+const findKey = (o, k) => {
+  if (o && typeof o === 'object') for (const x in o) { if (x === k) return o[x]; const v = findKey(o[x], k); if (v) return v; }
+  return 0;
+};
+
+async function ws(env, u) {
+  const inst = u.searchParams.get('instruments') || '';
+  if (!NAME.test(inst)) return new Response('bad instrument', { status: 400 });
+  const ap = await accessPoint(env);
+  const s = await signed(env, ap, `/v1/server-events/accounts/${env.EXN_ACCOUNT_ID}/ws/ticks`);
+  const up = await fetch(s.url, { headers: { ...s.headers, Upgrade: 'websocket' } });
+  const upstream = up.webSocket;
+  if (!upstream) return new Response('upstream refused: ' + up.status, { status: 502 });
+  const [client, server] = Object.values(new WebSocketPair());
+  upstream.accept(); server.accept();
+  upstream.send(JSON.stringify({ id: 'ta-' + Date.now(), subscribe: { event: 'ticks', instruments: [inst], 'send-last-ticks-on-subscribe': true } }));
+  upstream.addEventListener('message', e => { try { server.send(e.data); } catch (x) {} });
+  const close = () => { try { upstream.close(); } catch (x) {} try { server.close(); } catch (x) {} };
+  ['close', 'error'].forEach(ev => { upstream.addEventListener(ev, close); server.addEventListener(ev, close); });
+  return new Response(null, { status: 101, webSocket: client });
+}
+
+export default {
+  async fetch(req, env) {
+    const u = new URL(req.url);
+    const cors = { 'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*' };
+    const js = (o, c = 200) => new Response(JSON.stringify(o), { status: c, headers: { ...cors, 'Content-Type': 'application/json' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET' } });
+    if (!env.RELAY_TOKEN || u.searchParams.get('token') !== env.RELAY_TOKEN) return js({ error: 'unauthorized' }, 401);
+    try {
+      const id = env.EXN_ACCOUNT_ID;
+      if (u.pathname === '/api/instruments') {
+        return js(await call(env, `/v1/configuration/accounts/${id}/instruments?tradable_only=true`));
+      }
+      if (u.pathname === '/api/candles') {
+        const inst = u.searchParams.get('instrument') || '', tf = u.searchParams.get('timeframe') || '';
+        if (!NAME.test(inst) || !TFS.includes(tf)) return js({ error: 'bad instrument or timeframe' }, 400);
+        if (!MAXC) { try { MAXC = +findKey(await call(env, `/v1/configuration/accounts/${id}/limits`), 'max_candles_per_request') || 0; } catch (e) {} }
+        let n = Math.max(1, parseInt(u.searchParams.get('count') || '300', 10) || 300);
+        if (MAXC) n = Math.min(n, MAXC);
+        const qs = `instrument=${inst}&price_type=bid&timeframe=${tf}&from=${encodeURIComponent(new Date().toISOString())}&count=-${n}`;
+        const j = await call(env, `/v1/market-data/accounts/${id}/candles?${qs}`);
+        return js({ candles: (j.candles || []).map(c => ({ t: Date.parse(c.time), o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume || 0 })) });
+      }
+      if (u.pathname === '/ws') {
+        if (req.headers.get('Upgrade') !== 'websocket') return js({ error: 'websocket expected' }, 426);
+        return await ws(env, u);
+      }
+      return js({ error: 'not found' }, 404);
+    } catch (e) {
+      return js({ error: String(e.message || e) }, e.code >= 400 ? e.code : 502);
+    }
+  }
+};

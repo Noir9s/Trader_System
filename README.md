@@ -1,6 +1,6 @@
 # Trade Analyzer
 
-**Version 1.0** · Created by **Nine**
+**Version 1.1** · Created by **Nine**
 
 A personal chart analysis app. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), and reads several timeframes at once. A buy or sell signal is only confirmed after several consecutive readings point in the same direction.
 
@@ -25,6 +25,10 @@ Open `index.html` in a browser, or publish it with GitHub Pages (Settings > Page
 ## Exchange / API
 
 Default: Binance spot (`https://api.binance.com` and `wss://stream.binance.com:9443`). Both addresses can be changed in Settings. No key is needed for market data. If you add one, use a read-only key. API keys are stored only in your browser and are never part of this repository.
+
+## Exness (forex, gold)
+
+Exness signs every request with a private key, so the app talks to a small free relay (Cloudflare Worker) that holds your read-only key. See `relay/README.md`. In Settings choose Data source: Exness and enter the relay address and password.
 
 ## Disclaimer
 
