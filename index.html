@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Trade Analyzer</title>
 <meta name="author" content="Nine">
-<meta name="description" content="Trade Analyzer v1.2, a personal chart analysis tool created by Nine.">
+<meta name="description" content="Trade Analyzer v1.3, a personal chart analysis tool created by Nine.">
 <meta name="theme-color" content="#070b12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -89,7 +89,8 @@ tr:last-child td{border-bottom:0}
 .nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;background:transparent;border:0;border-radius:18px;color:var(--mu);font-size:12px;min-height:0}
 .nav button.on{background:rgba(124,156,255,.18);color:var(--tx)}
 .nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:999px){.nav{display:flex}.t-chart,.t-signal,.t-set{display:none}body[data-tab=chart] .t-chart{display:block}body[data-tab=signal] .t-signal,body[data-tab=set] .t-set{display:grid}}
+.t-bt{display:grid;gap:12px;grid-column:1/-1}
+@media(max-width:999px){.nav{display:flex}.t-chart,.t-signal,.t-set,.t-bt{display:none}body[data-tab=chart] .t-chart{display:block}body[data-tab=signal] .t-signal,body[data-tab=set] .t-set,body[data-tab=bt] .t-bt{display:grid}}
 @media(min-width:1000px){.main{grid-template-columns:minmax(0,1fr) 400px}.t-set{grid-column:1/-1;grid-template-columns:2fr 1fr}body{padding-bottom:30px}}
 @media(max-width:560px){body{padding-left:10px;padding-right:10px}.verdict{flex-direction:column;align-items:flex-start}.chip,.price{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -101,7 +102,7 @@ tr:last-child td{border-bottom:0}
 <header class="bar">
   <div class="brand">
     <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#0d1522" stroke="rgba(255,255,255,.14)"/><path d="M12 11v18M20 8v22M28 13v16" stroke="#8b9ab0" stroke-width="1.4"/><rect x="9.5" y="16" width="5" height="8" rx="1" fill="#2dd4a7"/><rect x="17.5" y="13" width="5" height="11" rx="1" fill="#ff6b81"/><rect x="25.5" y="17" width="5" height="8" rx="1" fill="#2dd4a7"/></svg>
-    <div><h1 data-i="title"></h1><div class="by"><span data-i="by"></span> Nine · v1.2</div></div>
+    <div><h1 data-i="title"></h1><div class="by"><span data-i="by"></span> Nine · v1.3</div></div>
   </div>
   <div class="tools">
     <span class="pill" id="live"><i></i><span id="livet"></span></span>
@@ -156,6 +157,21 @@ tr:last-child td{border-bottom:0}
     <p class="note" data-i="disc"></p>
   </div>
 
+  <section class="pn t-bt">
+    <div class="hd" data-i="bt"></div>
+    <p class="note" data-i="btinfo"></p>
+    <div class="g">
+      <label><span data-i="tf"></span><select id="bt-tf"></select></label>
+      <label><span data-i="bars"></span><select id="bt-bars"><option>1000</option><option>3000</option><option>5000</option></select></label>
+      <label><span data-i="spr"></span><input id="bt-spr" type="number" step="0.001" min="0"></label>
+    </div>
+    <div><button class="pri" id="bt-run" data-i="btrun"></button></div>
+    <div class="sub" id="bt-st"></div>
+    <div class="big" id="bt-v" style="font-size:20px"></div>
+    <div class="sc"><table id="bt-tbl" hidden></table></div>
+    <canvas id="bt-cv" style="width:100%;height:190px;display:block;border-radius:12px;background:#070c14" hidden></canvas>
+  </section>
+
   <div class="t-set">
     <section class="pn">
       <div class="hd" data-i="settings"></div>
@@ -191,18 +207,19 @@ tr:last-child td{border-bottom:0}
 <nav class="nav" aria-label="Main">
   <button data-tab="chart" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg><span data-i="tabC"></span></button>
   <button data-tab="signal"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M5.6 18.4a9 9 0 010-12.8M18.4 5.6a9 9 0 010 12.8"/></svg><span data-i="tabS"></span></button>
+  <button data-tab="bt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i="tabB"></span></button>
   <button data-tab="set"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span data-i="tabG"></span></button>
 </nav>
 
 <script>
 const $=s=>document.querySelector(s);
 const L={
-en:{demo:'Demo',real:'Real',acc:'Account',prov:'Data source',relay:'Relay address (Exness)',token:'Relay password',norelay:'Enter the relay address and password in Settings.',by:'Created by',tabC:'Chart',tabS:'Signal',tabG:'Settings',aboutT:'About',abt:'Trade Analyzer v1.2, created by Nine. A personal tool for reading charts and spotting entry signals. It is not financial advice.',title:'Trade Analyzer',live:'Live',recon:'Reconnecting…',off:'Offline',now:'Analyze now',start:'Start',stop:'Stop',search:'Search asset, e.g. BTC, ETH, SOL',loading:'Loading assets…',count:'{0} tradable assets in {1}',fail:'Could not load the asset list. Check the API address and your connection, then use "Refresh asset list" in Settings.',nolist:'Asset list not loaded yet.',nomatch:'No assets found. Try another name or quote currency.',first:'Waiting for the first reading',hint:'A signal is confirmed only after several consecutive readings in the same direction.',wait:'Wait',buy:'Buy',sell:'Sell',pbuy:'Possible buy',psell:'Possible sell',conf:'Confirmed over {0} consecutive readings on every timeframe.',nocons:'Timeframes disagree. No entry for now.',prog:'Reading {0} of {1}. More confirmation needed before entering.',price:'Price',sl:'Suggested stop',tp:'Suggested target',bytf:'Reading by timeframe',tf:'Timeframe',pts:'Points',read:'Reading',neutral:'Neutral',recent:'Recent readings',time:'Time',result:'Result',settings:'Settings',n:'Readings to confirm',every:'Seconds between readings',min:'Minimum points per timeframe (of 4)',slx:'Stop (ATR multiple)',tpx:'Target (ATR multiple)',tfs:'Analyzed timeframes',api:'API address',ws:'WebSocket address (live data)',key:'API key (optional)',save:'Save',refresh:'Refresh asset list',reset:'Reset to defaults',saved:'Settings saved',note:'The asset list comes straight from the exchange: only open, tradable assets with their exact names. Market data needs no key. If you add one, make it read-only, without trading permission. Everything is stored only in this browser.',disc:'This app shows signals and does not place orders. No signal guarantees a result: test on a demo account and always use a stop.',analyzing:'Analyzing {0}…',last:'last reading {0}',auto:'Auto on',stopped:'Stopped',econn:'Could not connect. Check your internet and the API address.',ehttp:'The exchange returned error {0}.',gone:'This asset is not available on the exchange. Pick another one.',loaderr:'Could not load chart data.'},
-pt:{demo:'Demo',real:'Real',acc:'Conta',prov:'Fonte de dados',relay:'Endereço do intermediário (Exness)',token:'Senha do intermediário',norelay:'Informe o endereço e a senha do intermediário nas configurações.',by:'Criado por',tabC:'Gráfico',tabS:'Sinal',tabG:'Ajustes',aboutT:'Sobre',abt:'Trade Analyzer v1.2, criado por Nine. Uma ferramenta pessoal para ler gráficos e identificar sinais de entrada. Não é recomendação financeira.',title:'Analisador de Trade',live:'Ao vivo',recon:'Reconectando…',off:'Offline',now:'Analisar agora',start:'Iniciar',stop:'Parar',search:'Buscar ativo, ex.: BTC, ETH, SOL',loading:'Carregando ativos…',count:'{0} ativos negociáveis em {1}',fail:'Não consegui carregar a lista de ativos. Confira o endereço da API e a conexão, depois use "Atualizar lista de ativos" nas configurações.',nolist:'A lista de ativos ainda não foi carregada.',nomatch:'Nenhum ativo encontrado. Tente outro nome ou outra moeda de cotação.',first:'Aguardando a primeira leitura',hint:'O sinal só é confirmado depois de várias leituras seguidas na mesma direção.',wait:'Aguardar',buy:'Comprar',sell:'Vender',pbuy:'Possível compra',psell:'Possível venda',conf:'Confirmado em {0} leituras seguidas em todos os tempos gráficos.',nocons:'Os tempos gráficos não concordam. Sem entrada por enquanto.',prog:'Leitura {0} de {1}. Falta confirmar antes de entrar.',price:'Preço',sl:'Stop sugerido',tp:'Alvo sugerido',bytf:'Leitura por tempo gráfico',tf:'Tempo',pts:'Pontos',read:'Leitura',neutral:'Neutro',recent:'Últimas leituras',time:'Hora',result:'Resultado',settings:'Configurações',n:'Leituras para confirmar',every:'Segundos entre leituras',min:'Pontos mínimos por tempo (de 4)',slx:'Stop (múltiplo do ATR)',tpx:'Alvo (múltiplo do ATR)',tfs:'Tempos gráficos analisados',api:'Endereço da API',ws:'Endereço do WebSocket (dados ao vivo)',key:'Chave da API (opcional)',save:'Salvar',refresh:'Atualizar lista de ativos',reset:'Restaurar padrão',saved:'Configurações salvas',note:'A lista de ativos vem direto da corretora: só ativos abertos para negociação, com o nome exato. Dados de mercado não precisam de chave. Se usar uma, crie só de leitura, sem permissão de operar. Tudo fica salvo apenas neste navegador.',disc:'O app indica sinais e não executa ordens. Nenhum sinal garante resultado: teste em conta demo e use sempre stop.',analyzing:'Analisando {0}…',last:'última leitura {0}',auto:'Automático ligado',stopped:'Parado',econn:'Não foi possível conectar. Verifique a internet e o endereço da API.',ehttp:'A corretora respondeu com erro {0}.',gone:'Esse ativo não está disponível na corretora. Escolha outro.',loaderr:'Não foi possível carregar os dados do gráfico.'},
-es:{demo:'Demo',real:'Real',acc:'Cuenta',prov:'Fuente de datos',relay:'Dirección del intermediario (Exness)',token:'Contraseña del intermediario',norelay:'Indica la dirección y la contraseña del intermediario en Ajustes.',by:'Creado por',tabC:'Gráfico',tabS:'Señal',tabG:'Ajustes',aboutT:'Acerca de',abt:'Trade Analyzer v1.2, creado por Nine. Una herramienta personal para leer gráficos y detectar señales de entrada. No es asesoramiento financiero.',title:'Analizador de Trading',live:'En vivo',recon:'Reconectando…',off:'Sin conexión',now:'Analizar ahora',start:'Iniciar',stop:'Detener',search:'Buscar activo, p. ej. BTC, ETH, SOL',loading:'Cargando activos…',count:'{0} activos negociables en {1}',fail:'No se pudo cargar la lista de activos. Revisa la dirección de la API y tu conexión, y usa "Actualizar lista de activos" en Ajustes.',nolist:'La lista de activos aún no se cargó.',nomatch:'No se encontraron activos. Prueba otro nombre u otra moneda de cotización.',first:'Esperando la primera lectura',hint:'La señal solo se confirma tras varias lecturas seguidas en la misma dirección.',wait:'Esperar',buy:'Comprar',sell:'Vender',pbuy:'Posible compra',psell:'Posible venta',conf:'Confirmado en {0} lecturas seguidas en todos los marcos temporales.',nocons:'Los marcos temporales no coinciden. Sin entrada por ahora.',prog:'Lectura {0} de {1}. Falta confirmar antes de entrar.',price:'Precio',sl:'Stop sugerido',tp:'Objetivo sugerido',bytf:'Lectura por marco temporal',tf:'Marco',pts:'Puntos',read:'Lectura',neutral:'Neutral',recent:'Últimas lecturas',time:'Hora',result:'Resultado',settings:'Ajustes',n:'Lecturas para confirmar',every:'Segundos entre lecturas',min:'Puntos mínimos por marco (de 4)',slx:'Stop (múltiplo del ATR)',tpx:'Objetivo (múltiplo del ATR)',tfs:'Marcos temporales analizados',api:'Dirección de la API',ws:'Dirección WebSocket (datos en vivo)',key:'Clave de API (opcional)',save:'Guardar',refresh:'Actualizar lista de activos',reset:'Restaurar valores',saved:'Ajustes guardados',note:'La lista de activos viene directo del exchange: solo activos abiertos a negociación, con su nombre exacto. Los datos de mercado no requieren clave. Si usas una, que sea de solo lectura, sin permiso para operar. Todo se guarda solo en este navegador.',disc:'La app muestra señales y no envía órdenes. Ninguna señal garantiza resultados: prueba en cuenta demo y usa siempre stop.',analyzing:'Analizando {0}…',last:'última lectura {0}',auto:'Automático activado',stopped:'Detenido',econn:'No se pudo conectar. Revisa tu internet y la dirección de la API.',ehttp:'El exchange respondió con el error {0}.',gone:'Este activo no está disponible en el exchange. Elige otro.',loaderr:'No se pudieron cargar los datos del gráfico.'},
-ja:{demo:'デモ',real:'リアル',acc:'口座',prov:'データソース',relay:'中継サーバーのアドレス（Exness）',token:'中継サーバーのパスワード',norelay:'設定で中継サーバーのアドレスとパスワードを入力してください。',by:'作成者',tabC:'チャート',tabS:'シグナル',tabG:'設定',aboutT:'このアプリについて',abt:'Trade Analyzer v1.2、作成者: Nine。チャートを読み、エントリーシグナルを見つけるための個人用ツールです。投資助言ではありません。',title:'トレードアナライザー',live:'ライブ',recon:'再接続中…',off:'オフライン',now:'今すぐ分析',start:'開始',stop:'停止',search:'銘柄を検索（例: BTC, ETH, SOL）',loading:'銘柄を読み込み中…',count:'{1} で取引可能な銘柄: {0}件',fail:'銘柄リストを読み込めませんでした。APIアドレスと接続を確認し、設定の「銘柄リストを更新」を押してください。',nolist:'銘柄リストはまだ読み込まれていません。',nomatch:'銘柄が見つかりません。別の名前または決済通貨をお試しください。',first:'最初の判定を待っています',hint:'同じ方向の判定が数回続いて初めてシグナルが確定します。',wait:'待機',buy:'買い',sell:'売り',pbuy:'買いの可能性',psell:'売りの可能性',conf:'すべての時間足で {0} 回連続して確定しました。',nocons:'時間足の方向が一致していません。今はエントリーしません。',prog:'{1} 回中 {0} 回目。エントリー前にさらに確認が必要です。',price:'価格',sl:'推奨ストップ',tp:'推奨ターゲット',bytf:'時間足ごとの判定',tf:'時間足',pts:'ポイント',read:'判定',neutral:'中立',recent:'最近の判定',time:'時刻',result:'結果',settings:'設定',n:'確定に必要な判定回数',every:'判定の間隔（秒）',min:'時間足ごとの最低ポイント（4点中）',slx:'ストップ（ATR倍率）',tpx:'ターゲット（ATR倍率）',tfs:'分析する時間足',api:'APIアドレス',ws:'WebSocketアドレス（ライブデータ）',key:'APIキー（任意）',save:'保存',refresh:'銘柄リストを更新',reset:'初期設定に戻す',saved:'設定を保存しました',note:'銘柄リストは取引所から直接取得します。取引可能な銘柄のみ、正確な名称で表示されます。市場データにキーは不要です。使う場合は取引権限のない読み取り専用にしてください。すべてこのブラウザ内にのみ保存されます。',disc:'このアプリはシグナルを表示するだけで、注文は出しません。結果は保証されません。デモ口座で試し、必ずストップを使ってください。',analyzing:'{0} を分析中…',last:'最終判定 {0}',auto:'自動実行中',stopped:'停止中',econn:'接続できません。インターネットとAPIアドレスを確認してください。',ehttp:'取引所からエラー {0} が返されました。',gone:'この銘柄は取引所で利用できません。別の銘柄を選んでください。',loaderr:'チャートデータを読み込めませんでした。'}
+en:{tabB:'Backtest',bt:'Backtest',btinfo:'Replays the signal rules on past candles using your Settings (readings, stop, target) and a spread cost. The last 30% of the history is a test period the rules never saw. Results are in R, where 1R is the amount risked per trade.',bars:'Candles to test',spr:'Spread (% of price)',btrun:'Run backtest',btload:'Loading history…',btdone:'{0} candles of {1} ({2}) tested',nohist:'Not enough history returned.',insamp:'Training 70%',outsamp:'Test 30%',trades:'Trades',win:'Win rate',expr:'Average per trade (R)',pf:'Profit factor',ddn:'Max drawdown (R)',vok:'Edge found in the test period. Confirm on demo before real money.',vno:'No proven edge in the test period. Do not trade this setup with real money.',vfew:'Too few trades in the test period to conclude anything.',demo:'Demo',real:'Real',acc:'Account',prov:'Data source',relay:'Relay address (Exness)',token:'Relay password',norelay:'Enter the relay address and password in Settings.',by:'Created by',tabC:'Chart',tabS:'Signal',tabG:'Settings',aboutT:'About',abt:'Trade Analyzer v1.3, created by Nine. A personal tool for reading charts and spotting entry signals. It is not financial advice.',title:'Trade Analyzer',live:'Live',recon:'Reconnecting…',off:'Offline',now:'Analyze now',start:'Start',stop:'Stop',search:'Search asset, e.g. BTC, ETH, SOL',loading:'Loading assets…',count:'{0} tradable assets in {1}',fail:'Could not load the asset list. Check the API address and your connection, then use "Refresh asset list" in Settings.',nolist:'Asset list not loaded yet.',nomatch:'No assets found. Try another name or quote currency.',first:'Waiting for the first reading',hint:'A signal is confirmed only after several consecutive readings in the same direction.',wait:'Wait',buy:'Buy',sell:'Sell',pbuy:'Possible buy',psell:'Possible sell',conf:'Confirmed over {0} consecutive readings on every timeframe.',nocons:'Timeframes disagree. No entry for now.',prog:'Reading {0} of {1}. More confirmation needed before entering.',price:'Price',sl:'Suggested stop',tp:'Suggested target',bytf:'Reading by timeframe',tf:'Timeframe',pts:'Points',read:'Reading',neutral:'Neutral',recent:'Recent readings',time:'Time',result:'Result',settings:'Settings',n:'Readings to confirm',every:'Seconds between readings',min:'Minimum points per timeframe (of 4)',slx:'Stop (ATR multiple)',tpx:'Target (ATR multiple)',tfs:'Analyzed timeframes',api:'API address',ws:'WebSocket address (live data)',key:'API key (optional)',save:'Save',refresh:'Refresh asset list',reset:'Reset to defaults',saved:'Settings saved',note:'The asset list comes straight from the exchange: only open, tradable assets with their exact names. Market data needs no key. If you add one, make it read-only, without trading permission. Everything is stored only in this browser.',disc:'This app shows signals and does not place orders. No signal guarantees a result: test on a demo account and always use a stop.',analyzing:'Analyzing {0}…',last:'last reading {0}',auto:'Auto on',stopped:'Stopped',econn:'Could not connect. Check your internet and the API address.',ehttp:'The exchange returned error {0}.',gone:'This asset is not available on the exchange. Pick another one.',loaderr:'Could not load chart data.'},
+pt:{tabB:'Backtest',bt:'Backtest',btinfo:'Repete as regras de sinal em candles do passado usando suas configurações (leituras, stop, alvo) e o custo do spread. Os últimos 30% do histórico são um período de teste que as regras nunca viram. Os resultados são em R, onde 1R é o valor arriscado por operação.',bars:'Candles para testar',spr:'Spread (% do preço)',btrun:'Rodar backtest',btload:'Carregando histórico…',btdone:'{0} candles de {1} ({2}) testados',nohist:'O histórico retornado foi insuficiente.',insamp:'Treino 70%',outsamp:'Teste 30%',trades:'Operações',win:'Taxa de acerto',expr:'Média por operação (R)',pf:'Fator de lucro',ddn:'Maior queda (R)',vok:'Vantagem encontrada no período de teste. Confirme na demo antes de usar dinheiro real.',vno:'Nenhuma vantagem comprovada no período de teste. Não opere essa configuração com dinheiro real.',vfew:'Poucas operações no período de teste para concluir algo.',demo:'Demo',real:'Real',acc:'Conta',prov:'Fonte de dados',relay:'Endereço do intermediário (Exness)',token:'Senha do intermediário',norelay:'Informe o endereço e a senha do intermediário nas configurações.',by:'Criado por',tabC:'Gráfico',tabS:'Sinal',tabG:'Ajustes',aboutT:'Sobre',abt:'Trade Analyzer v1.3, criado por Nine. Uma ferramenta pessoal para ler gráficos e identificar sinais de entrada. Não é recomendação financeira.',title:'Analisador de Trade',live:'Ao vivo',recon:'Reconectando…',off:'Offline',now:'Analisar agora',start:'Iniciar',stop:'Parar',search:'Buscar ativo, ex.: BTC, ETH, SOL',loading:'Carregando ativos…',count:'{0} ativos negociáveis em {1}',fail:'Não consegui carregar a lista de ativos. Confira o endereço da API e a conexão, depois use "Atualizar lista de ativos" nas configurações.',nolist:'A lista de ativos ainda não foi carregada.',nomatch:'Nenhum ativo encontrado. Tente outro nome ou outra moeda de cotação.',first:'Aguardando a primeira leitura',hint:'O sinal só é confirmado depois de várias leituras seguidas na mesma direção.',wait:'Aguardar',buy:'Comprar',sell:'Vender',pbuy:'Possível compra',psell:'Possível venda',conf:'Confirmado em {0} leituras seguidas em todos os tempos gráficos.',nocons:'Os tempos gráficos não concordam. Sem entrada por enquanto.',prog:'Leitura {0} de {1}. Falta confirmar antes de entrar.',price:'Preço',sl:'Stop sugerido',tp:'Alvo sugerido',bytf:'Leitura por tempo gráfico',tf:'Tempo',pts:'Pontos',read:'Leitura',neutral:'Neutro',recent:'Últimas leituras',time:'Hora',result:'Resultado',settings:'Configurações',n:'Leituras para confirmar',every:'Segundos entre leituras',min:'Pontos mínimos por tempo (de 4)',slx:'Stop (múltiplo do ATR)',tpx:'Alvo (múltiplo do ATR)',tfs:'Tempos gráficos analisados',api:'Endereço da API',ws:'Endereço do WebSocket (dados ao vivo)',key:'Chave da API (opcional)',save:'Salvar',refresh:'Atualizar lista de ativos',reset:'Restaurar padrão',saved:'Configurações salvas',note:'A lista de ativos vem direto da corretora: só ativos abertos para negociação, com o nome exato. Dados de mercado não precisam de chave. Se usar uma, crie só de leitura, sem permissão de operar. Tudo fica salvo apenas neste navegador.',disc:'O app indica sinais e não executa ordens. Nenhum sinal garante resultado: teste em conta demo e use sempre stop.',analyzing:'Analisando {0}…',last:'última leitura {0}',auto:'Automático ligado',stopped:'Parado',econn:'Não foi possível conectar. Verifique a internet e o endereço da API.',ehttp:'A corretora respondeu com erro {0}.',gone:'Esse ativo não está disponível na corretora. Escolha outro.',loaderr:'Não foi possível carregar os dados do gráfico.'},
+es:{tabB:'Backtest',bt:'Backtest',btinfo:'Repite las reglas de señal sobre velas pasadas con tus ajustes (lecturas, stop, objetivo) y el costo del spread. El último 30% del historial es un periodo de prueba que las reglas nunca vieron. Los resultados están en R, donde 1R es lo que se arriesga por operación.',bars:'Velas a probar',spr:'Spread (% del precio)',btrun:'Ejecutar backtest',btload:'Cargando historial…',btdone:'{0} velas de {1} ({2}) probadas',nohist:'El historial recibido es insuficiente.',insamp:'Entrenamiento 70%',outsamp:'Prueba 30%',trades:'Operaciones',win:'Tasa de acierto',expr:'Promedio por operación (R)',pf:'Factor de beneficio',ddn:'Mayor caída (R)',vok:'Ventaja encontrada en el periodo de prueba. Confirma en demo antes de usar dinero real.',vno:'Sin ventaja comprobada en el periodo de prueba. No operes esta configuración con dinero real.',vfew:'Muy pocas operaciones en el periodo de prueba para concluir.',demo:'Demo',real:'Real',acc:'Cuenta',prov:'Fuente de datos',relay:'Dirección del intermediario (Exness)',token:'Contraseña del intermediario',norelay:'Indica la dirección y la contraseña del intermediario en Ajustes.',by:'Creado por',tabC:'Gráfico',tabS:'Señal',tabG:'Ajustes',aboutT:'Acerca de',abt:'Trade Analyzer v1.3, creado por Nine. Una herramienta personal para leer gráficos y detectar señales de entrada. No es asesoramiento financiero.',title:'Analizador de Trading',live:'En vivo',recon:'Reconectando…',off:'Sin conexión',now:'Analizar ahora',start:'Iniciar',stop:'Detener',search:'Buscar activo, p. ej. BTC, ETH, SOL',loading:'Cargando activos…',count:'{0} activos negociables en {1}',fail:'No se pudo cargar la lista de activos. Revisa la dirección de la API y tu conexión, y usa "Actualizar lista de activos" en Ajustes.',nolist:'La lista de activos aún no se cargó.',nomatch:'No se encontraron activos. Prueba otro nombre u otra moneda de cotización.',first:'Esperando la primera lectura',hint:'La señal solo se confirma tras varias lecturas seguidas en la misma dirección.',wait:'Esperar',buy:'Comprar',sell:'Vender',pbuy:'Posible compra',psell:'Posible venta',conf:'Confirmado en {0} lecturas seguidas en todos los marcos temporales.',nocons:'Los marcos temporales no coinciden. Sin entrada por ahora.',prog:'Lectura {0} de {1}. Falta confirmar antes de entrar.',price:'Precio',sl:'Stop sugerido',tp:'Objetivo sugerido',bytf:'Lectura por marco temporal',tf:'Marco',pts:'Puntos',read:'Lectura',neutral:'Neutral',recent:'Últimas lecturas',time:'Hora',result:'Resultado',settings:'Ajustes',n:'Lecturas para confirmar',every:'Segundos entre lecturas',min:'Puntos mínimos por marco (de 4)',slx:'Stop (múltiplo del ATR)',tpx:'Objetivo (múltiplo del ATR)',tfs:'Marcos temporales analizados',api:'Dirección de la API',ws:'Dirección WebSocket (datos en vivo)',key:'Clave de API (opcional)',save:'Guardar',refresh:'Actualizar lista de activos',reset:'Restaurar valores',saved:'Ajustes guardados',note:'La lista de activos viene directo del exchange: solo activos abiertos a negociación, con su nombre exacto. Los datos de mercado no requieren clave. Si usas una, que sea de solo lectura, sin permiso para operar. Todo se guarda solo en este navegador.',disc:'La app muestra señales y no envía órdenes. Ninguna señal garantiza resultados: prueba en cuenta demo y usa siempre stop.',analyzing:'Analizando {0}…',last:'última lectura {0}',auto:'Automático activado',stopped:'Detenido',econn:'No se pudo conectar. Revisa tu internet y la dirección de la API.',ehttp:'El exchange respondió con el error {0}.',gone:'Este activo no está disponible en el exchange. Elige otro.',loaderr:'No se pudieron cargar los datos del gráfico.'},
+ja:{tabB:'バックテスト',bt:'バックテスト',btinfo:'設定（判定回数、ストップ、ターゲット）とスプレッドコストを使い、過去のローソク足でシグナルルールを再現します。履歴の後ろ30%は、ルールが一度も見ていないテスト期間です。結果はR単位で、1Rは1回の取引で賭ける金額です。',bars:'テストするローソク足',spr:'スプレッド（価格の%）',btrun:'バックテストを実行',btload:'履歴を読み込み中…',btdone:'{1}（{2}）のローソク足 {0} 本をテストしました',nohist:'取得できた履歴が不足しています。',insamp:'学習70%',outsamp:'テスト30%',trades:'取引数',win:'勝率',expr:'1取引あたりの平均（R）',pf:'プロフィットファクター',ddn:'最大ドローダウン（R）',vok:'テスト期間で優位性が見つかりました。実資金の前にデモで確認してください。',vno:'テスト期間で優位性は確認できませんでした。この設定で実資金の取引はしないでください。',vfew:'テスト期間の取引数が少なすぎて判断できません。',demo:'デモ',real:'リアル',acc:'口座',prov:'データソース',relay:'中継サーバーのアドレス（Exness）',token:'中継サーバーのパスワード',norelay:'設定で中継サーバーのアドレスとパスワードを入力してください。',by:'作成者',tabC:'チャート',tabS:'シグナル',tabG:'設定',aboutT:'このアプリについて',abt:'Trade Analyzer v1.3、作成者: Nine。チャートを読み、エントリーシグナルを見つけるための個人用ツールです。投資助言ではありません。',title:'トレードアナライザー',live:'ライブ',recon:'再接続中…',off:'オフライン',now:'今すぐ分析',start:'開始',stop:'停止',search:'銘柄を検索（例: BTC, ETH, SOL）',loading:'銘柄を読み込み中…',count:'{1} で取引可能な銘柄: {0}件',fail:'銘柄リストを読み込めませんでした。APIアドレスと接続を確認し、設定の「銘柄リストを更新」を押してください。',nolist:'銘柄リストはまだ読み込まれていません。',nomatch:'銘柄が見つかりません。別の名前または決済通貨をお試しください。',first:'最初の判定を待っています',hint:'同じ方向の判定が数回続いて初めてシグナルが確定します。',wait:'待機',buy:'買い',sell:'売り',pbuy:'買いの可能性',psell:'売りの可能性',conf:'すべての時間足で {0} 回連続して確定しました。',nocons:'時間足の方向が一致していません。今はエントリーしません。',prog:'{1} 回中 {0} 回目。エントリー前にさらに確認が必要です。',price:'価格',sl:'推奨ストップ',tp:'推奨ターゲット',bytf:'時間足ごとの判定',tf:'時間足',pts:'ポイント',read:'判定',neutral:'中立',recent:'最近の判定',time:'時刻',result:'結果',settings:'設定',n:'確定に必要な判定回数',every:'判定の間隔（秒）',min:'時間足ごとの最低ポイント（4点中）',slx:'ストップ（ATR倍率）',tpx:'ターゲット（ATR倍率）',tfs:'分析する時間足',api:'APIアドレス',ws:'WebSocketアドレス（ライブデータ）',key:'APIキー（任意）',save:'保存',refresh:'銘柄リストを更新',reset:'初期設定に戻す',saved:'設定を保存しました',note:'銘柄リストは取引所から直接取得します。取引可能な銘柄のみ、正確な名称で表示されます。市場データにキーは不要です。使う場合は取引権限のない読み取り専用にしてください。すべてこのブラウザ内にのみ保存されます。',disc:'このアプリはシグナルを表示するだけで、注文は出しません。結果は保証されません。デモ口座で試し、必ずストップを使ってください。',analyzing:'{0} を分析中…',last:'最終判定 {0}',auto:'自動実行中',stopped:'停止中',econn:'接続できません。インターネットとAPIアドレスを確認してください。',ehttp:'取引所からエラー {0} が返されました。',gone:'この銘柄は取引所で利用できません。別の銘柄を選んでください。',loaderr:'チャートデータを読み込めませんでした。'}
 };
-const DEF={base:'https://api.binance.com',ws:'wss://stream.binance.com:9443',symbol:'BTCUSDT',quote:'USDT',ctf:'15m',tfs:['15m','1h','4h'],n:5,every:60,min:3,sl:1.5,tp:3,key:'',lang:'en',provider:'binance',relay:'',token:'',account:''};
+const DEF={base:'https://api.binance.com',ws:'wss://stream.binance.com:9443',symbol:'BTCUSDT',quote:'USDT',ctf:'15m',tfs:['15m','1h','4h'],n:5,every:60,min:3,sl:1.5,tp:3,key:'',lang:'en',provider:'binance',relay:'',token:'',account:'',bars:3000,spread:0.01};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')||'{}'))}catch(e){}
 const t=(k,...a)=>(((L[cfg.lang]||{})[k])??L.en[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]);
@@ -220,7 +237,7 @@ function applyLang(){
   for(const id in TXT)$('#'+id).textContent=t(...[TXT[id][0],...TXT[id][1]]);
   setLive(S.live);
   if(S.res)render(S.res,S.dir);else{setTxt('vsub','first');setTxt('vbig','wait');setTxt('vtxt','hint')}
-  renderLog();document.title=t('title');
+  renderLog();document.title=t('title');if(S.bt)btRender(S.bt.k,S.bt.tr);
 }
 
 /* indicators */
@@ -381,6 +398,76 @@ $('#ctf').innerHTML=CTF.map(x=>`<button type="button" data-t="${x}">${x}</button
 function markTf(){document.querySelectorAll('#ctf button').forEach(b=>b.classList.toggle('on',b.dataset.t===cfg.ctf))}
 $('#ctf').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.ctf=b.dataset.t;persist();markTf();loadChart()};
 
+/* backtest */
+const rsiS=(c,p=14)=>{const r=new Array(c.length).fill(50);let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],u=Math.max(d,0),w=Math.max(-d,0);
+  if(i<=p){g+=u;l+=w;if(i===p){g/=p;l/=p;r[i]=l===0?100:100-100/(1+g/l)}}else{g=(g*(p-1)+u)/p;l=(l*(p-1)+w)/p;r[i]=l===0?100:100-100/(1+g/l)}}return r};
+const atrS=(k,p=14)=>{const a=new Array(k.length).fill(0);let s=0;for(let i=1;i<k.length;i++){const q=Math.max(k[i].h-k[i].l,Math.abs(k[i].h-k[i-1].c),Math.abs(k[i].l-k[i-1].c));
+  if(i<=p){s+=q;if(i===p)a[i]=s/p}else a[i]=(a[i-1]*(p-1)+q)/p}return a};
+async function hist(tf,bars){
+  if(EX())return (await rel(`/api/history?instrument=${cfg.symbol}&timeframe=${TFM[tf]}&bars=${bars}`)).candles;
+  let out=[],end='';
+  while(out.length<bars){
+    const k=(await api(`/api/v3/klines?symbol=${cfg.symbol}&interval=${tf}&limit=1000${end}`)).map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}));
+    if(!k.length)break;out=k.concat(out);end='&endTime='+(k[0].t-1);if(k.length<1000)break;
+  }
+  return out.slice(-bars);
+}
+function backtest(k){
+  const c=k.map(x=>x.c),e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),e12=ema(c,12),e26=ema(c,26),m=e12.map((v,i)=>v-e26[i]),sg=ema(m,9),R=rsiS(c),A=atrS(k);
+  const sp=(cfg.spread||0)/100,tr=[];let streak=0,last=0,i=60;
+  while(i<k.length-2){
+    const s=(e9[i]>e21[i]?1:-1)+(c[i]>e50[i]?1:-1)+(m[i]-sg[i]>0?1:-1)+(R[i]<30?1:R[i]>70?-1:0);
+    const d=s>=cfg.min?1:s<=-cfg.min?-1:0;
+    streak=d!==0&&d===last?streak+1:d!==0?1:0;last=d;
+    if(d!==0&&streak>=cfg.n&&A[i]>0){
+      const ent=k[i+1].o*(1+d*sp),risk=cfg.sl*A[i],stop=ent-d*risk,tgt=ent+d*cfg.tp*A[i];
+      let ex=null,j=i+1;const lim=Math.min(k.length,i+61);
+      for(;j<lim;j++){const b=k[j];
+        if(d>0?b.l<=stop:b.h>=stop){ex=stop;break}
+        if(d>0?b.h>=tgt:b.l<=tgt){ex=tgt;break}}
+      if(ex===null){j=Math.min(j,k.length-1);ex=k[j].c}
+      tr.push({i:i+1,r:(ex-ent)*d/risk});
+      i=j+1;streak=0;last=0;continue;
+    }
+    i++;
+  }
+  return tr;
+}
+function stats(tr){
+  const n=tr.length;if(!n)return null;
+  const w=tr.filter(x=>x.r>0),l=tr.filter(x=>x.r<=0),sw=w.reduce((a,x)=>a+x.r,0),sl=-l.reduce((a,x)=>a+x.r,0);
+  let e=0,pk=0,dd=0;tr.forEach(x=>{e+=x.r;pk=Math.max(pk,e);dd=Math.max(dd,pk-e)});
+  return {n,win:w.length/n*100,exp:e/n,pf:sl?sw/sl:Infinity,dd};
+}
+function btRender(k,tr){
+  const cut=Math.floor(k.length*.7),a=stats(tr.filter(x=>x.i<cut)),b=stats(tr.filter(x=>x.i>=cut));
+  const row=(lab,f)=>`<tr><td>${t(lab)}</td><td>${a?f(a):'-'}</td><td>${b?f(b):'-'}</td></tr>`;
+  $('#bt-tbl').innerHTML=`<thead><tr><th></th><th>${t('insamp')}</th><th>${t('outsamp')}</th></tr></thead><tbody>`+
+    row('trades',s=>s.n)+row('win',s=>s.win.toFixed(1)+'%')+row('expr',s=>(s.exp>=0?'+':'')+s.exp.toFixed(2))+
+    row('pf',s=>isFinite(s.pf)?s.pf.toFixed(2):'∞')+row('ddn',s=>s.dd.toFixed(1))+'</tbody>';
+  $('#bt-tbl').hidden=false;
+  const v=!b||b.n<30?'vfew':(b.exp>.05&&b.pf>1.15)?'vok':'vno';
+  $('#bt-v').className='big '+(v==='vok'?'b':v==='vno'?'s':'w');$('#bt-v').textContent=t(v);
+  const cv=$('#bt-cv');cv.hidden=false;
+  const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1;cv.width=W*d;cv.height=H*d;
+  const x=cv.getContext('2d');x.scale(d,d);
+  let e=0;const pts=[0].concat(tr.map(q=>e+=q.r));
+  const mn=Math.min(...pts),mx=Math.max(...pts),sp=(mx-mn)||1,X=i=>i/Math.max(pts.length-1,1)*W,Y=v=>H-10-(v-mn)/sp*(H-20);
+  const ic=tr.findIndex(q=>q.i>=cut)+1;
+  x.strokeStyle='#27384f';x.beginPath();x.moveTo(0,Y(0));x.lineTo(W,Y(0));x.stroke();
+  [[0,ic>0?ic:pts.length,'#7aa2ff'],[ic>0?ic-1:pts.length,pts.length,'#f5b94a']].forEach(([s0,s1,col])=>{
+    if(s1-s0<2)return;x.strokeStyle=col;x.lineWidth=1.8;x.beginPath();
+    for(let i=s0;i<s1;i++)i===s0?x.moveTo(X(i),Y(pts[i])):x.lineTo(X(i),Y(pts[i]));x.stroke()});
+}
+$('#bt-run').onclick=async()=>{
+  const tf=$('#bt-tf').value,bars=+$('#bt-bars').value;cfg.bars=bars;cfg.spread=+$('#bt-spr').value||0;persist();
+  setTxt('bt-st','btload');
+  try{
+    const k=await hist(tf,bars);if(k.length<200)throw new Error(t('nohist'));
+    const tr=backtest(k);S.bt={k,tr};btRender(k,tr);setTxt('bt-st','btdone',k.length,cfg.symbol,tf);
+  }catch(e){$('#bt-st').textContent=errOf(e);delete TXT['bt-st']}
+};
+
 /* analysis */
 const dirOf=s=>s>=cfg.min?1:s<=-cfg.min?-1:0;
 const wd=d=>t(d>0?'buy':d<0?'sell':'neutral'),cls=d=>d>0?'b':d<0?'s':'w';
@@ -428,6 +515,7 @@ function renderLog(){
 function start(){if(timer)return;check();timer=setInterval(check,cfg.every*1000);$('#auto').textContent=t('stop');setTxt('status','auto')}
 function stop(){clearInterval(timer);timer=null;$('#auto').textContent=t('start');setTxt('status','stopped')}
 function fill(){
+  $('#bt-tf').innerHTML=TF.map(x=>`<option ${x===(TF.includes(cfg.ctf)?cfg.ctf:'15m')?'selected':''}>${x}</option>`).join('');$('#bt-bars').value=cfg.bars;$('#bt-spr').value=cfg.spread;
   $('#c-n').value=cfg.n;$('#c-every').value=cfg.every;$('#c-min').value=cfg.min;$('#c-sl').value=cfg.sl;$('#c-tp').value=cfg.tp;
   $('#c-base').value=cfg.base;$('#c-ws').value=cfg.ws;$('#c-key').value=cfg.key;$('#lang').value=cfg.lang;$('#c-prov').value=cfg.provider;$('#c-relay').value=cfg.relay;$('#c-token').value=cfg.token;
   $('#c-tfs').innerHTML=TF.map(x=>`<label><input type="checkbox" value="${x}" ${cfg.tfs.includes(x)?'checked':''}>${x}</label>`).join('');

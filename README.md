@@ -1,6 +1,6 @@
 # Trade Analyzer
 
-**Version 1.2** · Created by **Nine**
+**Version 1.3** · Created by **Nine**
 
 A personal chart analysis app. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), and reads several timeframes at once. A buy or sell signal is only confirmed after several consecutive readings point in the same direction.
 
@@ -10,6 +10,7 @@ A personal chart analysis app. It loads the tradable assets straight from the ex
 - Live candlestick chart with volume, EMA 9/21/50, crosshair and zoom
 - Multi-timeframe analysis (EMA, MACD, RSI) with a confirmation counter
 - Suggested stop and target based on ATR
+- Backtest tab: replays the rules on up to 5000 past candles, with spread cost, a 70% training / 30% unseen test split, win rate, profit factor and drawdown
 - Languages: English (default), Portuguese (Brazil), Spanish, Japanese
 - Installable on a phone (PWA); everything is stored only in the browser
 

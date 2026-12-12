@@ -111,6 +111,11 @@ async function ws(env, u, acc) {
   return new Response(null, { status: 101, webSocket: client });
 }
 
+async function maxc(env, id) {
+  if (!MAXC[id]) { try { MAXC[id] = +findKey(await call(env, id, `/v1/configuration/accounts/${id}/limits`), 'max_candles_per_request') || 0; } catch (e) {} }
+  return MAXC[id];
+}
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
@@ -142,6 +147,26 @@ export default {
         const qs = `instrument=${inst}&price_type=bid&timeframe=${tf}&from=${encodeURIComponent(new Date().toISOString())}&count=-${n}`;
         const j = await cached(`c:${id}:${inst}:${tf}:${n}`, 4000, () => call(env, id, `/v1/market-data/accounts/${id}/candles?${qs}`));
         return js({ candles: (j.candles || []).map(c => ({ t: Date.parse(c.time), o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume || 0 })) });
+      }
+      if (u.pathname === '/api/history') {
+        const inst = u.searchParams.get('instrument') || '', tf = u.searchParams.get('timeframe') || '';
+        if (!NAME.test(inst) || !TFS.includes(tf)) return js({ error: 'bad instrument or timeframe' }, 400);
+        const want = Math.min(10000, parseInt(u.searchParams.get('bars') || '3000', 10) || 3000);
+        return js(await cached(`h:${id}:${inst}:${tf}:${want}`, 60e3, async () => {
+          const per = (await maxc(env, id)) || 500;
+          let from = new Date().toISOString(), all = [];
+          for (let p = 0; p < 25 && all.length < want; p++) {
+            const n = Math.min(per, want - all.length);
+            const j = await call(env, id, `/v1/market-data/accounts/${id}/candles?instrument=${inst}&price_type=bid&timeframe=${tf}&from=${encodeURIComponent(from)}&count=-${n}`);
+            const cs = (j.candles || []).slice().sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+            if (!cs.length) break;
+            all = cs.concat(all);
+            from = new Date(Date.parse(cs[0].time) - 1).toISOString();
+            if (cs.length < n) break;
+          }
+          const seen = new Set();
+          return { candles: all.filter(c => !seen.has(c.time) && seen.add(c.time)).map(c => ({ t: Date.parse(c.time), o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume || 0 })) };
+        }));
       }
       if (u.pathname === '/ws') {
         if (req.headers.get('Upgrade') !== 'websocket') return js({ error: 'websocket expected' }, 426);
