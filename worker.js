@@ -55,16 +55,37 @@ async function accessPoint(env, acc, force) {
   return u;
 }
 
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let chain = Promise.resolve();
+// one request at a time, with a short gap, to stay under the Exness rate limit
+function throttled(fn) {
+  const p = chain.then(async () => { const r = await fn(); await sleep(300); return r; });
+  chain = p.catch(() => {});
+  return p;
+}
+const CACHE = {};
+function cached(key, ttl, fn) {
+  const c = CACHE[key];
+  if (c && Date.now() - c.t < ttl) return c.p;
+  const p = fn();
+  CACHE[key] = { p, t: Date.now() };
+  p.catch(() => { if (CACHE[key] && CACHE[key].p === p) delete CACHE[key]; });
+  return p;
+}
+
 async function call(env, acc, path) {
-  for (let i = 0; i < 2; i++) {
-    let r;
+  let force = false;
+  for (let i = 0; i < 3; i++) {
+    let r, txt;
     try {
-      const s = await signed(env, await accessPoint(env, acc, i > 0), path);
-      r = await fetch(s.url, { headers: s.headers });
-    } catch (e) { if (i === 0) continue; throw e; }
-    if (r.ok) return r.json();
-    if (i === 0 && r.status >= 500) continue;
-    throw new Err(r.status, (await r.text()).slice(0, 300));
+      const s = await signed(env, await accessPoint(env, acc, force), path);
+      r = await throttled(() => fetch(s.url, { headers: s.headers }));
+      txt = await r.text();
+    } catch (e) { if (i < 2) { force = true; await sleep(800); continue; } throw e; }
+    if (r.ok) return JSON.parse(txt);
+    if (i < 2 && (r.status === 429 || txt.includes('REQUEST_RATE_LIMIT'))) { await sleep(2000); continue; }
+    if (i < 2 && r.status >= 500) { force = true; continue; }
+    throw new Err(r.status, txt.slice(0, 300));
   }
 }
 
@@ -102,7 +123,7 @@ export default {
       if (u.pathname === '/api/accounts') {
         const out = [];
         for (const a of ids) {
-          try { const j = await call(env, a, `/v1/configuration/accounts/${a}/account`); out.push({ id: a, demo: !!j.is_demo, name: j.account_name || '', type: j.account_type || '' }); }
+          try { const j = await cached('a:' + a, 600e3, () => call(env, a, `/v1/configuration/accounts/${a}/account`)); out.push({ id: a, demo: !!j.is_demo, name: j.account_name || '', type: j.account_type || '' }); }
           catch (e) { out.push({ id: a, demo: null }); }
         }
         return js({ accounts: out });
@@ -110,7 +131,7 @@ export default {
       const id = u.searchParams.get('account') || ids[0];
       if (!ids.includes(id)) return js({ error: 'unknown account' }, 400);
       if (u.pathname === '/api/instruments') {
-        return js(await call(env, id, `/v1/configuration/accounts/${id}/instruments?tradable_only=true`));
+        return js(await cached('i:' + id, 600e3, () => call(env, id, `/v1/configuration/accounts/${id}/instruments?tradable_only=true`)));
       }
       if (u.pathname === '/api/candles') {
         const inst = u.searchParams.get('instrument') || '', tf = u.searchParams.get('timeframe') || '';
@@ -119,7 +140,7 @@ export default {
         let n = Math.max(1, parseInt(u.searchParams.get('count') || '300', 10) || 300);
         if (MAXC[id]) n = Math.min(n, MAXC[id]);
         const qs = `instrument=${inst}&price_type=bid&timeframe=${tf}&from=${encodeURIComponent(new Date().toISOString())}&count=-${n}`;
-        const j = await call(env, id, `/v1/market-data/accounts/${id}/candles?${qs}`);
+        const j = await cached(`c:${id}:${inst}:${tf}:${n}`, 4000, () => call(env, id, `/v1/market-data/accounts/${id}/candles?${qs}`));
         return js({ candles: (j.candles || []).map(c => ({ t: Date.parse(c.time), o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume || 0 })) });
       }
       if (u.pathname === '/ws') {
