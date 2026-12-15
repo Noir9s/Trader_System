@@ -1,6 +1,6 @@
 # Trade Analyzer
 
-**Version 4.3** · Created by **Nine**
+**Version 4.4** · Created by **Nine**
 
 A browser-based chart analysis tool that works on desktop and phone. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), reads several timeframes at once, and backtests the exact same rule it uses for the live signal.
 
@@ -161,3 +161,13 @@ MIT, see `LICENSE`. Copyright (c) 2026 Nine.
 - Cards de sinal ao vivo mais compactos: qualidade numa linha e números em 3 colunas.
 - Carteira: no celular, a coluna de tendência sai para a posição caber inteira.
 - O site pode ser adicionado à tela inicial do Android como app (manifest com ícone).
+
+
+## v4.4: probabilidades calibradas
+
+- **Chance de lucro em cada sinal ao vivo**, com faixa de 90%, a chance mínima para empatar com o custo (equilíbrio) e o resultado esperado em R e em dinheiro, com o veredito Favorável, Neutro ou Desfavorável. Uma barra mostra tudo isso de relance.
+- **Mapa de probabilidades** (aba Hoje): para cada ativo vigiado e tempo gráfico, a chance de uma compra e de uma venda feitas agora darem lucro (stop 1 ATR, alvo 1,5 ATR), com faixa, equilíbrio e resultado esperado. O melhor fica em cima.
+- Os modelos foram treinados com BTC, ETH e SOL em 15m e 1h (2018–2022) e conferidos em 2023–2026, sem ver esses anos. A chance prevista bateu com a real (ex.: previu 48%, deu 47–51%).
+- O que mais pesa: o histórico do próprio gráfico para aquele padrão e lado, a posição no intervalo recente, a confluência de padrões, a volatilidade e o tipo de mercado.
+- Resultado honesto: no 15m, nem os melhores sinais passaram do equilíbrio depois do custo; no 1h, os 10% melhores ficaram levemente positivos (+0,03R).
+- A qualidade A/B/C passa a usar o resultado esperado do modelo.
