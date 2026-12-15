@@ -1,35 +1,59 @@
 # Trade Analyzer
 
-**Version 1.3** · Created by **Nine**
+**Version 4.1** · Created by **Nine**
 
-A personal chart analysis app. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), and reads several timeframes at once. A buy or sell signal is only confirmed after several consecutive readings point in the same direction.
+A browser-based chart analysis tool that works on desktop and phone. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), reads several timeframes at once, and backtests the exact same rule it uses for the live signal.
 
-## Features
+## Open it
 
-- Asset list pulled from the exchange API (only open, tradable assets, exact names) with search
-- Live candlestick chart with volume, EMA 9/21/50, crosshair and zoom
-- Multi-timeframe analysis (EMA, MACD, RSI) with a confirmation counter
-- Suggested stop and target based on ATR
-- Backtest tab: replays the rules on up to 5000 past candles, with spread cost, a 70% training / 30% unseen test split, win rate, profit factor and drawdown
-- Languages: English (default), Portuguese (Brazil), Spanish, Japanese
-- Installable on a phone (PWA); everything is stored only in the browser
+- **On the computer:** double-click `index.html`. It runs in any modern browser (Chrome, Edge, Firefox, Safari). No installation, no server.
+- **On the phone:** a phone cannot open a file from your PC, so the page needs an address. The simplest free option is GitHub Pages: create a repository, upload the files, then Settings > Pages > Deploy from branch > `main` / root. Open the address in the phone's browser. Netlify Drop (drag the folder onto the page) also works.
 
-## Run it
+The layout adapts to the screen: on phones the sections become tabs at the bottom (Chart, Signal, Backtest, Settings).
 
-Open `index.html` in a browser, or publish it with GitHub Pages (Settings > Pages > Deploy from branch > `main` / root).
+## Strategies (Settings)
 
-## Install on a phone
+- **Trend confluence:** EMA 9/21, price vs EMA 50, MACD and RSI vote on every analyzed timeframe; a signal needs N closed candles in a row with every timeframe agreeing.
+- **Breakout with volume:** the close breaks the high or low of the previous N entry candles with volume above a multiple of the 20-candle average, and the higher timeframes agree.
+- **Trend filter (ADX):** optional minimum ADX on the entry timeframe; blocks signals in sideways markets.
+- **Exit:** fixed ATR target, or a trailing stop that follows the close at one stop distance.
 
-- Android (Chrome): open the page, menu, **Install app**.
-- iPhone (Safari): Share, **Add to Home Screen**.
+Signals use closed candles only. Higher timeframes are aligned to the last candle that had already closed, so there is no look-ahead.
 
-## Exchange / API
+## Trend portfolio (new in 1.8)
 
-Default: Binance spot (`https://api.binance.com` and `wss://stream.binance.com:9443`). Both addresses can be changed in Settings. No key is needed for market data. If you add one, use a read-only key. API keys are stored only in your browser and are never part of this repository.
+Weekly positions across several assets. Each asset is scored by the direction of its last 1, 3 and 12 months, positions shrink when volatility is high (40% a year per asset, never leveraged) and the capital is split equally. The history test uses the same code: on 10 large cryptos since 2018 it returned about 22% a year with a largest drop of 18%, against a 79% drop for buy and hold. That test uses today's assets, so it looks somewhat better than reality, and past results do not guarantee future ones.
 
-## Exness (forex, gold)
+### Weekly signals (new in 1.9)
 
-Exness signs every request with a private key, so the app talks to a small free relay (Cloudflare Worker) that holds your read-only key. See `relay/README.md`. In Settings choose Data source: Exness and enter the relay address and password.
+Every Monday the portfolio compares this week's target positions with last week's and turns the difference into plain signals: BUY, SELL, CLOSE, INCREASE, REDUCE or TURN, with the size in % of capital (and in money, if you enter your capital). The dashboard also shows the daily-trend reading of the asset on screen. The app recalculates every 3 hours while open and can send a browser notification when new signals appear.
+
+## Technical analysis and entry triggers (new in 2.4 and 2.5)
+
+Under the chart, for the asset and timeframe on screen: bias (buy, sell or none) with a quality grade and every reason listed; support and resistance from real swing highs and lows (drawn on the chart); trend on the chart timeframe and the next two; momentum and volatility. A trade plan with entry, stop beyond the nearest level, two targets at the next levels, risk/reward, possible profit and loss in money from your capital and risk per trade (Settings), position size, and the historical chance of target 1 before the stop on this asset. Entry triggers (pullback to a level, or a candle closing beyond a level) can be turned into alerts: the app watches the price every minute while open and tells you when the trigger happens; the trade is then followed in the Journal.
+
+## Radar (new in 2.1)
+
+While the app is open, the radar scans a list of assets on its own (every 2 minutes by default): confirmed short signals (also recorded in the Journal), daily-trend turns, favorable probabilities by timeframe (hourly) and weekly portfolio changes. Each opportunity shows direction, levels or probabilities, and how much evidence is behind it, and can trigger a browser notification.
+
+## Probabilities by timeframe (new in 2.0)
+
+For the asset on screen, on 1m, 5m, 15m, 1h, 4h and 1d: how often a buy and a sell opened in a situation like the current one (same indicator score) ended in profit, using up to 3000 past candles, the stop/target in Settings and costs. Shows the 95% error margin, the usual rate for any moment and the average result in R. It only says "favored" when the whole 95% range of the average result is above zero.
+
+## Signal journal (new in 1.8)
+
+Every confirmed signal is recorded while the app is open and followed with the same stop and target rules as the backtest, so you can see the real hit rate and average result over time. Export to CSV.
+
+## Backtest
+
+Replays the live rule on up to 15000 past entry candles, on one or several assets at once (comma-separated list), with spread and commission per side. It reports results for the first 70% and the last 30% (validation) separately, with the 95% range of the average result per trade, and says plainly when the result could be luck.
+
+## Data sources
+
+- **Binance spot** (default). No key needed. If `api.binance.com` is blocked in your region, the app switches automatically to Binance's public market-data mirror (`data-api.binance.vision`, `data-stream.binance.vision`).
+- **Exness** (forex, gold, indices, crypto CFDs) through a small free relay that holds your read-only key. Step-by-step guide in Portuguese: `relay/COMO-CONFIGURAR.md`. Settings has a **Test connection** button that checks every step. With Exness, the backtest uses the real spread of each candle.
+
+Settings and keys are stored only in this browser.
 
 ## Disclaimer
 
@@ -38,3 +62,86 @@ This app shows signals and does not place orders. Nothing here is financial advi
 ## License
 
 MIT, see `LICENSE`. Copyright (c) 2026 Nine.
+
+
+## v2.6: sinais em sintonia e automáticos
+
+- **Veredito único** no topo da análise: Comprar, Vender, Aguardar gatilho ou Ficar de fora. A tendência diária (a estratégia testada) decide a direção; análise técnica, sinal curto e probabilidade só escolhem o momento e aparecem como "a favor", "contra" ou "neutro".
+- Sinais curtos, plano de operação, gatilhos, radar, diário e backtest só aceitam entradas a favor da tendência diária. Para desligar: Ajustes > Estratégia > "Sinais em sintonia".
+- **Gatilhos automáticos**: o radar arma sozinho os gatilhos de entrada de cada ativo vigiado, retira os que deixam de valer e avisa quando o veredito muda ou um gatilho é atingido. Funciona enquanto o app está aberto.
+- O veredito só diz "Comprar/Vender" se houver plano com risco/retorno de pelo menos 1,2 ou o sinal curto confirmar.
+
+
+## v2.7: aba Hoje (operação diária)
+
+- Nova tela inicial **Hoje**: diz se o dia é **favorável**, **normal** ou se é para **não operar**, juntando a tendência diária (testada) com o posicionamento da multidão nos futuros da Binance (razão long/short das contas e open interest em 7 dias; regra **em teste**, validada só no BTC).
+- **Gatilhos de hoje** com quantidade calculada pelo risco por operação, perda se bater o stop e lucro se bater o alvo.
+- **Sua sessão**: registre o resultado de cada operação; o dia trava no limite de perda (padrão 2% do capital) ou depois de 2 perdas seguidas. Meta diária opcional, só como lembrete para parar.
+- **Últimos dias**: o que a regra disse em cada dia e quanto o ativo andou.
+- O veredito do Painel também respeita o dia: se Hoje diz "não operar", o Painel não mostra "Comprar/Vender".
+- O automático já começa ligado. No celular, Carteira, Backtest e Ajustes ficam em "Mais".
+- Intermediário (relay) v1.3: rota `/api/fut` para buscar os dados de futuros se o navegador não conseguir direto. Opcional: só é preciso publicar se a aba Hoje mostrar "Indisponível" na multidão.
+
+
+## v2.8: limite de pedidos da Exness
+
+- Corrige o erro `AUTH_RATE_LIMIT` (código 1003) da Exness. O intermediário v1.4 guarda o ponto de acesso por horas, faz um único pedido de autenticação mesmo com várias chamadas ao mesmo tempo, e respeita o horário que a Exness manda esperar.
+- O app faz no máximo 2 pedidos ao intermediário por vez, espera sozinho pausas curtas e mostra "A Exness pediu uma pausa" nas longas. A carteira tenta de novo sozinha quando a pausa acaba.
+- **Publique o novo `relay/worker.js` (v1.4) na Cloudflare** para a correção valer por completo.
+
+
+## v2.9: laboratório de padrões
+
+- Nova opção na aba **Backtest > Laboratório de padrões**: testa 7 configurações clássicas de entrada (recuo na média 20, rompimento com volume, rejeição em suporte/resistência, divergência de RSI, exaustão RSI 2, squeeze de Bollinger e cruzamento do MACD), em compra e venda, em 1m, 5m, 15m, 1h, 4h e 1d, no histórico do ativo escolhido e com o spread real da Exness em cada candle.
+- Mostra uma grade com o resultado médio por operação (em R, já com custo), o custo médio de cada tempo gráfico e se o padrão **se manteve** no período mais recente (últimos 30% do histórico).
+- No BTC e no PAXG (ouro) pela Binance, só "rompimento de compra no diário" se manteve; no 1m e no 5m o custo passa de 0,6R por operação.
+
+
+## v3.0: sinais ao vivo, melhores horários e blindagem contra o limite da Exness
+
+- **Sinais ao vivo** (aba Hoje): o sistema confere cada ativo do Radar (até 8) em cada tempo gráfico escolhido (1m a 4h) no exato fechamento de cada candle e mostra o sinal com **hora em que formou, até quando vale a entrada**, entrada, stop, alvo, risco/retorno e quantidade pelo seu risco. Cada sinal traz o **histórico daquele padrão naquele gráfico** (vezes, acerto, R médio) e se está a favor da tendência. Por padrão aparecem só os sinais a favor da tendência e sem histórico negativo; "Mostrar todos" mostra o resto. Contagem regressiva para o próximo fechamento de cada tempo gráfico. Os resultados dos sinais mostrados são medidos depois (stop, alvo ou 30 candles).
+- **Melhores horários** (aba Hoje): quanto o ativo anda em cada hora do seu relógio comparado com o custo; diz se agora é um horário bom, médio ou fraco.
+- **Blindagem contra o limite da Exness**: o app só busca um gráfico de novo depois que um candle dele fecha (o ativo na tela, no máximo uma vez por minuto) e reaproveita os dados entre todas as telas. Em uso normal são cerca de 18 pedidos por minuto. Se a Exness pedir pausa, aparece um único aviso no topo e o app continua com os últimos dados.
+- **Intermediário v1.5**: se a Exness recusar um pedido, devolve a última resposta boa (até 30 minutos) em vez de erro. **Publique o novo `relay/worker.js` na Cloudflare.**
+
+
+## v3.1: carteira multi-mercado com paridade de risco
+
+- **Paridade de risco** na Exness: cada mercado entra com o mesmo risco (40% de volatilidade por ativo antes de dividir pelo número de ativos). Moedas, que variam pouco, recebem posições maiores, limitadas pela **alavancagem máxima por ativo** (padrão 3×). Na Binance (à vista) continua 1×, sem alavancagem.
+- **Swap estimado** (padrão 3% ao ano sobre a posição) descontado no teste. Contas sem swap: use 0.
+- O teste da carteira agora mostra a **exposição média**, o **ganho por classe** (metais, energia, índices, moedas, cripto) e **por ativo**, e o tempo posicionado.
+- Validação com dados reais da Binance desde 2020: só cripto deu Sharpe 0,86 (0,53 nos últimos 30%); cripto + ouro + euro com paridade 3× deu Sharpe 1,04 (0,91 nos últimos 30%) e queda máxima menor.
+- Correção: no celular, a coluna "Comprar e segurar" do teste da carteira ficava escondida.
+
+
+## v3.2: lotes reais da Exness
+
+- A Carteira mostra a coluna **Lotes**, calculada com o tamanho de contrato, o lote mínimo e o passo de lote de cada ativo na sua conta Exness (convertendo índices em euro, libra ou iene para dólar). Posições abaixo do lote mínimo aparecem marcadas, e o app diz quanto capital seria preciso para montar a carteira inteira.
+- Gatilhos, sinais ao vivo e o plano da análise técnica mostram a quantidade também em lotes.
+- **Intermediário v1.6** (rota `/api/conditions`, só leitura). Publique o novo `relay/worker.js` na Cloudflare para ver os lotes.
+- Supõe conta em dólar (padrão da Exness).
+
+
+## v3.5: o sistema aprende com os resultados
+
+- Cada sinal ao vivo que encerra (stop, alvo ou 30 candles) fica registrado para sempre no tipo de sinal dele: ativo, tempo gráfico, padrão e lado.
+- Cada tipo de sinal ganha uma **nota** (resultado esperado por operação, em R). Ela junta o histórico do padrão naquele gráfico, que conta pela metade, com o resultado real ao vivo, que conta inteiro, e é puxada para zero até haver evidência.
+- Os sinais ao vivo aparecem **ordenados pela nota**. Um tipo de sinal com 10 ou mais resultados ao vivo e nota negativa **deixa de aparecer sozinho**.
+- O quadro mostra o que o sistema aprendeu: quantos sinais mediu e quais tipos estão indo melhor e pior.
+- **Guia de uso.pdf** na pasta: o passo a passo para usar o sistema.
+
+
+## v4.0: visual em vidro, verificação de dados e qualidade do sinal
+
+- **Novo visual:** painéis de vidro com desfoque sobre um fundo escuro com luz difusa, tipografia Geist com números alinhados, bordas finas e menos ruído. No celular o desfoque é mais leve, para a rolagem ficar fluida.
+- **Verificação silenciosa dos dados:** cada candle da Exness usado pelos sinais ao vivo é comparado com uma fonte independente (Binance: a mesma cripto, PAXG para o ouro, EUR/USDT para o euro). Sem referência, o sistema procura picos isolados. Nenhum sinal é gerado em candle suspeito. O único rastro é o registro em Ajustes > Estratégia > Verificação dos dados.
+- **Qualidade do sinal (A/B/C):** cada sinal ao vivo ganha um grau e um medidor que juntam a nota (histórico + resultado ao vivo), a tendência, o horário, o dia e a verificação dos dados. Os sinais são ordenados por ele.
+
+
+## v4.1: motor de estratégias automático
+
+- Roda sozinho, escondido, uma vez por dia para os ativos da Carteira, com o histórico diário da sua corretora e os custos reais.
+- Estratégias documentadas: tendência 1/3/12 meses, rompimento 55/20 (Turtle), médias 50/200, reversão RSI 2 (Connors), reversão de Bollinger e virada do mês.
+- **Regra de escolha:** todo mês, cada ativo fica com a tendência, a menos que outra estratégia tenha batido a tendência com folga (Sharpe 0,3 maior) nos últimos 3 anos. Escolher livremente "a melhor do passado" foi testado e perdeu para a tendência (Sharpe 0,67 contra 0,94), por isso não é usado.
+- **Autoteste:** o motor compara a própria escolha com a tendência, sem olhar o futuro. Se ficar para trás, desliga e a carteira segue só a tendência.
+- Quando ligado, a estratégia ativa de cada ativo define a posição da Carteira e dos Sinais da semana, e aparece embaixo do nome do ativo. O resumo fica em Carteira > Motor de estratégias.
