@@ -1,6 +1,6 @@
 # Trade Analyzer
 
-**Version 4.2** · Created by **Nine**
+**Version 4.3** · Created by **Nine**
 
 A browser-based chart analysis tool that works on desktop and phone. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), reads several timeframes at once, and backtests the exact same rule it uses for the live signal.
 
@@ -152,3 +152,12 @@ MIT, see `LICENSE`. Copyright (c) 2026 Nine.
 - Os sinais ao vivo vigiam até **15 ativos** (antes 8). A lista padrão é a da Carteira. Com mais mercados, aparecem compras nos ativos em alta e vendas nos ativos em queda ao mesmo tempo.
 - Um sinal **contra a tendência** aparece quando aquele padrão, naquele lado, **se manteve** no histórico daquele gráfico e tem nota positiva. Fica marcado como "Contra a tendência, com histórico".
 - Testado e não adotado: liberar compra e venda em todo mercado lateral. No BTC 1h, os padrões contra a tendência perderam também em mercado lateral.
+
+
+## v4.3: revisão para Android
+
+- Todas as telas conferidas em 360 e 412 px: nada passa da largura da tela.
+- Toques maiores (mínimo de cerca de 44 px em títulos recolhíveis, caixas de marcar e filtros) e campos com letra de 16 px.
+- Cards de sinal ao vivo mais compactos: qualidade numa linha e números em 3 colunas.
+- Carteira: no celular, a coluna de tendência sai para a posição caber inteira.
+- O site pode ser adicionado à tela inicial do Android como app (manifest com ícone).
