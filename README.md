@@ -1,6 +1,6 @@
 # Trade Analyzer
 
-**Version 4.1** · Created by **Nine**
+**Version 4.2** · Created by **Nine**
 
 A browser-based chart analysis tool that works on desktop and phone. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), reads several timeframes at once, and backtests the exact same rule it uses for the live signal.
 
@@ -145,3 +145,10 @@ MIT, see `LICENSE`. Copyright (c) 2026 Nine.
 - **Regra de escolha:** todo mês, cada ativo fica com a tendência, a menos que outra estratégia tenha batido a tendência com folga (Sharpe 0,3 maior) nos últimos 3 anos. Escolher livremente "a melhor do passado" foi testado e perdeu para a tendência (Sharpe 0,67 contra 0,94), por isso não é usado.
 - **Autoteste:** o motor compara a própria escolha com a tendência, sem olhar o futuro. Se ficar para trás, desliga e a carteira segue só a tendência.
 - Quando ligado, a estratégia ativa de cada ativo define a posição da Carteira e dos Sinais da semana, e aparece embaixo do nome do ativo. O resumo fica em Carteira > Motor de estratégias.
+
+
+## v4.2: mais mercados nos sinais ao vivo
+
+- Os sinais ao vivo vigiam até **15 ativos** (antes 8). A lista padrão é a da Carteira. Com mais mercados, aparecem compras nos ativos em alta e vendas nos ativos em queda ao mesmo tempo.
+- Um sinal **contra a tendência** aparece quando aquele padrão, naquele lado, **se manteve** no histórico daquele gráfico e tem nota positiva. Fica marcado como "Contra a tendência, com histórico".
+- Testado e não adotado: liberar compra e venda em todo mercado lateral. No BTC 1h, os padrões contra a tendência perderam também em mercado lateral.
