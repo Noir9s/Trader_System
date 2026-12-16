@@ -221,3 +221,10 @@ Medido com o Lighthouse (a ferramenta do Google) e com o axe (padrão WCAG 2.1 A
   sem a tentativa que falhava antes. Os dados de futuros passam pelo relay quando ele está configurado.
 - **Traduções:** 125 textos em espanhol estavam em português e foram traduzidos. Textos antigos que citavam versões velhas do relay foram atualizados.
 - **Celular:** a linha de preços do gráfico quebra em duas linhas em telas estreitas, em vez de cortar os números.
+- **Abertura sem saltos:** até o primeiro desenho completo aparece só a moldura do app (menu e topo), e o conteúdo surge já no lugar certo.
+- **Lista de ativos da Binance guardada no aparelho:** a lista completa (cerca de 3 MB) não é mais lida a cada abertura. Na primeira visita
+  o app abre com os pares principais e completa a lista alguns segundos depois; a lista se atualiza sozinha duas vezes por dia.
+
+Resultado no site publicado (Lighthouse): PC 100 em velocidade, 100 em acessibilidade, 96 em boas práticas e 100 em SEO.
+No celular, 100 em acessibilidade e SEO e cerca de 75 em velocidade na simulação do Lighthouse. Os 4 pontos que faltam em boas práticas
+vêm dos dados de futuros da Binance, que não respondem do servidor de teste.
