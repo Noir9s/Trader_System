@@ -1,6 +1,6 @@
 # Trade Analyzer
 
-**Version 4.4** · Created by **Nine**
+**Version 4.5** · Created by **Nine**
 
 A browser-based chart analysis tool that works on desktop and phone. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), reads several timeframes at once, and backtests the exact same rule it uses for the live signal.
 
@@ -171,3 +171,9 @@ MIT, see `LICENSE`. Copyright (c) 2026 Nine.
 - O que mais pesa: o histórico do próprio gráfico para aquele padrão e lado, a posição no intervalo recente, a confluência de padrões, a volatilidade e o tipo de mercado.
 - Resultado honesto: no 15m, nem os melhores sinais passaram do equilíbrio depois do custo; no 1h, os 10% melhores ficaram levemente positivos (+0,03R).
 - A qualidade A/B/C passa a usar o resultado esperado do modelo.
+
+### v4.5 — horário de lançamento dos sinais
+- Cada sinal ao vivo mostra **quando foi lançado**: dia, hora com segundos e há quanto tempo (atualiza sozinho).
+- Mostra também a que candle o sinal pertence (ex.: "candle de 15m fechado às 10:30").
+- Alertas, notificações e o feed do radar começam com a hora do lançamento.
+
