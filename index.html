@@ -686,6 +686,9 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
 @media(max-width:899px){
   :root{--blur:saturate(140%) blur(14px)}
   /* panels sit on a smooth dark background: blurring it looks the same but costs every frame on a phone */
+  :root{--glass-drop:0 10px 24px -16px rgba(0,0,0,.6)}
+  body::after{display:none}
+  body::before{inset:0}
   .pn{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(180deg,rgba(22,30,46,.78),rgba(15,21,33,.78))}
   .nav{background:rgba(8,13,22,.72);border-right:0;border-top:1px solid var(--line)}
   .pn{padding:16px;border-radius:18px}
@@ -1536,19 +1539,30 @@ async function loadEx(){
   if(!cur())cfg.symbol=pickInst(l,'XAUUSD')||pickInst(l,'EURUSD')||l[0];
   persist();setTxt('acount','count',l.length,'Exness');showChip();$('#q').placeholder=t('searchex');
 }
+function binQuotes(){const c={};assets.forEach(a=>c[a.q]=(c[a.q]||0)+1);
+  const qs=Object.keys(c).filter(q=>c[q]>=(ASSETS_BOOT?1:8)).sort((a,b)=>c[b]-c[a]).slice(0,10);
+  if(!qs.includes(cfg.quote))cfg.quote=qs.includes('USDT')?'USDT':qs[0];
+  $('#quote').innerHTML=qs.map(q=>`<option ${q===cfg.quote?'selected':''}>${esc(q)}</option>`).join('')}
+async function binFetch(){const j=await api('/api/v3/exchangeInfo');
+  const a=j.symbols.filter(x=>x.status==='TRADING'&&x.isSpotTradingAllowed).map(x=>({s:x.symbol,b:x.baseAsset,q:x.quoteAsset}));
+  if(a.length>100)try{localStorage.setItem('binassets',JSON.stringify({at:Date.now(),a:a.map(x=>[x.s,x.b,x.q])}))}catch(e){}
+  return a}
+let ASSETS_BOOT=false;
+async function binRefresh(){if(EX())return;try{const a=await binFetch();if(a.length>100&&!EX()){assets=a;ASSETS_BOOT=false;binQuotes();cnt();showChip();if(!cur())setTxt('err','gone')}}catch(e){if(ASSETS_BOOT)setTimeout(binRefresh,60e3)}}
 async function loadAssets(){
   setTxt('acount','loading');$('#quote').hidden=EX();$('#acct').hidden=true;
   try{
     if(EX()){await loadEx();return}
-    const j=await api('/api/v3/exchangeInfo');
-    assets=j.symbols.filter(x=>x.status==='TRADING'&&x.isSpotTradingAllowed).map(x=>({s:x.symbol,b:x.baseAsset,q:x.quoteAsset}));
+    // the full Binance list is a ~3 MB answer: keep the parsed list on the device, refresh it in the background twice a day
+    let ca=null;try{ca=JSON.parse(localStorage.getItem('binassets')||'null')}catch(e){}
+    if(ca&&Array.isArray(ca.a)&&ca.a.length>100){assets=ca.a.map(([s,b,q])=>({s,b,q}));if(Date.now()-ca.at>12*3600e3)setTimeout(binRefresh,20e3)}
+    else{   // first visit: start with the main pairs at once, the full list arrives a few seconds later
+      const b=['BTC','ETH','BNB','XRP','SOL','ADA','DOGE','TRX','LINK','AVAX','DOT','LTC','TON','BCH','NEAR','XLM','UNI','ATOM','PAXG','SUI'];
+      assets=b.map(x=>({s:x+'USDT',b:x,q:'USDT'}));const m=String(cfg.symbol||'').match(/^([A-Z0-9]+?)(USDT|USDC|FDUSD|BTC|ETH|EUR|BNB|TRY|BRL)$/);
+      if(m&&!assets.some(a=>a.s===cfg.symbol))assets.push({s:cfg.symbol,b:m[1],q:m[2]});ASSETS_BOOT=true;setTimeout(binRefresh,6000)}
     if(!assets.length)throw new Error('empty');
-    const c={};assets.forEach(a=>c[a.q]=(c[a.q]||0)+1);
-    const qs=Object.keys(c).filter(q=>c[q]>=8).sort((a,b)=>c[b]-c[a]).slice(0,10);
-    if(!qs.includes(cfg.quote))cfg.quote=qs.includes('USDT')?'USDT':qs[0];
-    $('#quote').innerHTML=qs.map(q=>`<option ${q===cfg.quote?'selected':''}>${esc(q)}</option>`).join('');
-    cnt();
-    if(!cur())setTxt('err','gone');
+    binQuotes();cnt();
+    if(!ASSETS_BOOT&&!cur())setTxt('err','gone');
   }catch(e){assets=[];if(EX()){$('#acount').textContent=t('exfail',errOf(e));delete TXT.acount}else setTxt('acount','fail')}
   showChip();
 }
