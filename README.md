@@ -1,6 +1,6 @@
 # Trade Analyzer
 
-**Version 4.5** · Created by **Nine**
+**Version 4.6** · Created by **Nine**
 
 A browser-based chart analysis tool that works on desktop and phone. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), reads several timeframes at once, and backtests the exact same rule it uses for the live signal.
 
@@ -172,8 +172,38 @@ MIT, see `LICENSE`. Copyright (c) 2026 Nine.
 - Resultado honesto: no 15m, nem os melhores sinais passaram do equilíbrio depois do custo; no 1h, os 10% melhores ficaram levemente positivos (+0,03R).
 - A qualidade A/B/C passa a usar o resultado esperado do modelo.
 
-### v4.5 — horário de lançamento dos sinais
+## v4.5: horário de lançamento dos sinais
 - Cada sinal ao vivo mostra **quando foi lançado**: dia, hora com segundos e há quanto tempo (atualiza sozinho).
 - Mostra também a que candle o sinal pertence (ex.: "candle de 15m fechado às 10:30").
 - Alertas, notificações e o feed do radar começam com a hora do lançamento.
 
+## v4.6: ações dos EUA (XTB e Exness), resultados reais da XTB e números mais honestos
+
+**Ações dos EUA.** Os sinais ao vivo agora também analisam ações americanas (até 40), nos tempos de 1h e diário (15m opcional).
+Cada sinal de ação mostra quantas ações comprar na XTB e, se a tua conta Exness tiver a mesma ação, quantos lotes usar.
+Na XTB, a ação comprada de verdade só permite comprar; para vender, use o CFD da ação. As ações só dão sinal com a bolsa aberta
+(9:30–16:00 de Nova Iorque). Os preços vêm pelo teu relay, de um serviço de dados da bolsa (Twelve Data).
+A XTB fechou a API em março de 2025, então não há ligação direta com ela.
+
+Como ligar (uma vez):
+1. Crie uma conta grátis em twelvedata.com e copie a tua chave da API (API key). Não mande a chave para ninguém.
+2. No Cloudflare: Workers & Pages → o teu relay → Edit code → cole o conteúdo de `relay/worker.js` (versão 1.7) → Deploy.
+3. Ainda no relay: Settings → Variables and Secrets → Add → tipo **Secret**, nome `TD_API_KEY`, valor = a chave da Twelve Data → Deploy.
+4. No app: Hoje → Sinais ao vivo → "Ações dos EUA (para XTB e Exness)" → marque "Analisar ações dos EUA" e ajuste a lista.
+
+O plano grátis da Twelve Data permite 8 consultas por minuto e 800 por dia: cabem cerca de 20 ações em 1h e diário.
+O relay espaça as consultas sozinho. Num plano pago, adicione a variável `TD_PER_MIN` com o limite por minuto do plano.
+
+**Operações reais da XTB.** Em Sinais → Diário, importe o relatório de posições fechadas do xStation (CSV, HTML ou Excel).
+O app mostra o resultado real, a taxa de acerto e a comparação entre operações que seguiram um sinal e as que não seguiram.
+
+**Valor esperado corrigido.** O "esperado" de cada sinal usava uma conta que supõe que toda operação termina no alvo ou no stop.
+Testei em 130 mil sinais de ações (100 ações do S&P 500, 2020–2025) e 170 mil de cripto: os sinais que a conta antiga dava como
+positivos perderam, na prática, de 0,03R a 0,10R por operação. A correção foi medida nos dados até 2022 e conferida em 2023–2025.
+A chance de lucro já batia com a realidade, também em ações. A nota A agora exige valor esperado corrigido maior ou igual a zero.
+
+**Custo contra o stop.** Quando o custo da operação passa de 25% do risco, o sinal perdeu de 0,2R a 0,5R em média em todos os testes.
+Esses sinais ficam escondidos por padrão, e a qualidade do sinal passou a contar o custo.
+
+**Correções.** A lista de sinais só é redesenhada quando muda (antes era a cada segundo), o que alivia o celular.
+Também removi textos duplicados nas traduções.
