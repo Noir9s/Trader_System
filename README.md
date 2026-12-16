@@ -1,6 +1,6 @@
 # Trade Analyzer
 
-**Version 4.9** · Created by **Nine**
+**Version 5.0** · Created by **Nine**
 
 A browser-based chart analysis tool that works on desktop and phone. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), reads several timeframes at once, and backtests the exact same rule it uses for the live signal.
 
@@ -263,3 +263,13 @@ gráficos, ou dois ativos com correlação de 0,7 ou mais nos últimos 200 candl
 
 Para ativar o filtro de notícias, publique o `relay/worker.js` versão 1.8 na Cloudflare (Edit code → colar → Deploy).
 Sem ele, o app avisa que o filtro precisa do relay novo e o resto funciona normalmente.
+
+## v5.0: o sistema gerencia o risco sozinho
+
+- **Gestão da operação aberta:** em +1R o cartão vira **GERIR AGORA**: realizar metade e mover o stop para a entrada, com notificação.
+  Testei cinco formas de gerir em cripto 1h e 15m e em 40 ações, com a escolha feita nos dados até 2022 e a conferência em 2023–2026. Esta foi a melhor em todos os conjuntos.
+  Cripto 1h passou de −0,047R para −0,023R por operação, 15m de −0,113R para −0,089R e ações de −0,059R para −0,034R.
+  Stop no zero a zero sozinho e stop móvel quase não mudaram nada. O placar dos sinais ao vivo já mede as operações com essa gestão.
+- **Limite de risco aberto:** novas entradas viram NÃO ENTRE quando as operações abertas e ainda não protegidas já somam o limite (padrão 2% do capital, ajustável).
+- **Pausa automática:** um ativo e tempo gráfico com média abaixo de −0,25R nos últimos 12 ou mais sinais confirmados fica 3 dias em pausa.
+- **Só os melhores:** botão que deixa só os sinais com nota A.
