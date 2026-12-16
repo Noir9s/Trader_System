@@ -62,20 +62,6 @@ Salve. Se o worker pedir, publique de novo.
 
 No topo vai aparecer a escolha entre a conta **Demo** e a **Real**. Os nomes dos ativos são os da sua conta: em algumas contas o ouro aparece como `XAUUSDm`, por exemplo.
 
-## 5. Ações dos EUA (opcional, para XTB e Exness)
-
-A partir da versão 1.7, o intermediário também traz preços de ações americanas, para os sinais de ações do app.
-A XTB não tem API desde março de 2025, então os preços vêm da bolsa por um serviço de dados (Twelve Data).
-
-1. Crie uma conta grátis em <https://twelvedata.com> e copie a sua **API key**.
-2. Confirme que o worker está com o `worker.js` desta pasta (versão 1.7). Se não, cole e publique de novo (**Deploy**).
-3. Em **Settings → Variables and Secrets**, adicione `TD_API_KEY`, tipo **Secret**, com a chave da Twelve Data.
-4. No app: **Hoje → Sinais ao vivo → Ações dos EUA (para XTB e Exness)** → marque **Analisar ações dos EUA**.
-   A linha de status deve dizer "Ligado: 20 ações".
-
-O plano grátis permite 8 consultas por minuto e 800 por dia: cabem cerca de 20 ações em 1h e diário.
-O intermediário espaça as consultas sozinho. Num plano pago, adicione a variável `TD_PER_MIN` com o limite por minuto do plano.
-
 ## Se der erro
 
 | O teste mostra | O que fazer |
@@ -87,11 +73,9 @@ O intermediário espaça as consultas sozinho. Num plano pago, adicione a variá
 | ✗ Chave privada | Cole a chave de 128 caracteres inteira, sem espaços. |
 | ✗ Acesso à Exness (Gateway) | Confira `EXN_API_KEY`, a chave privada e o `EXN_GATEWAY`. A chave pode ter expirado ou sido revogada. |
 | ✗ Conta | A chave não tem leitura dessa conta. Edite a chave na Exness ou corrija `EXN_ACCOUNT_IDS`. |
-| App: "O relay ainda não tem a chave da Twelve Data" | Publique o `worker.js` versão 1.7 e crie o secret `TD_API_KEY` com esse nome exato. |
-| App: "Erro nas ações: Twelve Data: …" | A Twelve Data recusou a chave. Cole a chave inteira, sem espaços. |
 
 ## Segurança
 
 - Use **somente chave de leitura**. Mesmo que alguém descubra a senha do intermediário, só consegue ver preços.
-- **Nunca** cole a chave privada nem a chave da Twelve Data em conversas, prints, GitHub ou no próprio app. Elas ficam só nos secrets da Cloudflare.
+- **Nunca** cole a chave privada em conversas, prints, GitHub ou no próprio app. Ela fica só nos secrets da Cloudflare.
 - Se achar que a chave vazou, revogue no **API Management** da Exness e crie outra.

@@ -14,14 +14,14 @@ the instrument list and live ticks to the app.
 | `EXN_GATEWAY` | the Gateway host from the DNS widget in Exness API management, with `https://` |
 | `RELAY_TOKEN` | a long password you invent; the app sends it to use the relay |
 | `ALLOWED_ORIGIN` | where the app opens from: `null` for `index.html` opened from disk, your site address (for example `https://yourname.github.io`), or both separated by commas |
-| `TD_API_KEY` | optional: your Twelve Data API key, for the US stocks (version 1.7) |
-| `TD_PER_MIN` | optional, plain variable: requests per minute of your Twelve Data plan (default 8, the free plan) |
 
 Never commit these values to GitHub and never paste them in chats.
 
 Step-by-step guide in Portuguese: `COMO-CONFIGURAR.md`.
 
 ## Version 1.7
+
+The app stopped using `/api/stocks` in version 4.8; the endpoint stays for older app versions and the `TD_API_KEY` secret can be deleted.
 
 - `GET /api/stocks?symbol=AAPL&interval=1h&bars=300`: US stock candles from Twelve Data (intervals 15m, 1h, 4h, 1d), for the
   app's stock signals (XTB and Exness). Needs the `TD_API_KEY` secret. Calls are spaced to the plan's limit and cached per candle;

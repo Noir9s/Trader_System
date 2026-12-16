@@ -1,6 +1,6 @@
 # Trade Analyzer
 
-**Version 4.7** · Created by **Nine**
+**Version 4.8** · Created by **Nine**
 
 A browser-based chart analysis tool that works on desktop and phone. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), reads several timeframes at once, and backtests the exact same rule it uses for the live signal.
 
@@ -177,7 +177,7 @@ MIT, see `LICENSE`. Copyright (c) 2026 Nine.
 - Mostra também a que candle o sinal pertence (ex.: "candle de 15m fechado às 10:30").
 - Alertas, notificações e o feed do radar começam com a hora do lançamento.
 
-## v4.6: ações dos EUA (XTB e Exness), resultados reais da XTB e números mais honestos
+## v4.6: ações dos EUA (XTB e Exness), resultados reais da XTB e números mais honestos (ações e XTB removidas na v4.8)
 
 **Ações dos EUA.** Os sinais ao vivo agora também analisam ações americanas (até 40), nos tempos de 1h e diário (15m opcional).
 Cada sinal de ação mostra quantas ações comprar na XTB e, se a tua conta Exness tiver a mesma ação, quantos lotes usar.
@@ -228,3 +228,21 @@ Medido com o Lighthouse (a ferramenta do Google) e com o axe (padrão WCAG 2.1 A
 Resultado no site publicado (Lighthouse): PC 100 em velocidade, 100 em acessibilidade, 96 em boas práticas e 100 em SEO.
 No celular, 100 em acessibilidade e SEO e cerca de 75 em velocidade na simulação do Lighthouse. Os 4 pontos que faltam em boas práticas
 vêm dos dados de futuros da Binance, que não respondem do servidor de teste.
+
+## v4.8: hora exata de entrar (confirmação) e só Exness
+
+**Quando entrar.** O sinal não manda mais entrar na hora em que aparece. O cartão mostra:
+- **ENTRAR ÀS 16:00** (amarelo): o sinal apareceu; a entrada é no fechamento do candle seguinte, se ele fechar a favor
+  (o cartão mostra o preço). O app avisa para se preparar.
+- **ENTRE AGORA** (verde): o candle confirmou; entre a mercado na hora. Entrada, stop e alvo são recalculados no preço de
+  confirmação, e o app manda notificação.
+- **NÃO ENTRE** (vermelho): o candle não confirmou ou chegou ao stop.
+
+Testei cinco jeitos de entrar em 300 mil sinais (BTC, ETH e SOL em 1h e 15m, 2018–2026, e 40 ações em 1h, 2020–2025),
+escolhendo nos dados até 2022 e conferindo em 2023–2026. Esperar a confirmação reduziu a perda média por operação em cerca de um terço em todos os conjuntos
+(cripto 1h: de −0,076R para −0,047R; 15m: de −0,156R para −0,113R; ações: de −0,089R para −0,058R) e descartou metade dos sinais.
+Esperar um recuo do preço (ordem limitada) ficou igual ou pior, e escolher a hora mais ativa do dia não se repetiu entre os períodos.
+O valor esperado de um sinal confirmado soma esses 0,03R medidos. Os sinais rápidos continuam sem vantagem comprovada depois dos custos.
+
+**Só Exness.** Saíram as ações pela Twelve Data e a importação da XTB. Ações da Exness (quando a tua conta tem) entram como
+qualquer ativo, pela lista do Radar. O relay 1.7 continua funcionando; o segredo `TD_API_KEY` pode ser apagado no Cloudflare.
