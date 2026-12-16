@@ -62,6 +62,12 @@ Salve. Se o worker pedir, publique de novo.
 
 No topo vai aparecer a escolha entre a conta **Demo** e a **Real**. Os nomes dos ativos são os da sua conta: em algumas contas o ouro aparece como `XAUUSDm`, por exemplo.
 
+## 5. Filtro de notícias (versão 1.8)
+
+O intermediário 1.8 também traz o calendário econômico da semana (só notícias de alto impacto), sem chave nenhuma.
+Para ativar, cole o `worker.js` desta pasta no worker e clique em **Deploy**. No app, o quadro **Sinais ao vivo** passa a
+mostrar as notícias do dia e cancela os sinais que cairiam perto delas.
+
 ## Se der erro
 
 | O teste mostra | O que fazer |

@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Trade Analyzer relay for the Exness Trader API (read-only market data). v1.7
+// Trade Analyzer relay for the Exness Trader API (read-only market data). v1.8
 // Created by Nine. Runs on a free Cloudflare Worker. Keeps your keys on the server,
 // signs each request (Ed25519) and gives the app simple JSON and WebSocket endpoints.
 // Follows the official spec: https://www.exness-api.com/openapi/trading.public.yaml
@@ -256,7 +256,19 @@ export default {
     if (!env.RELAY_TOKEN || !same(tk.t, env.RELAY_TOKEN)) return js({ error: 'unauthorized' }, 401);
     try {
       const ids = (env.EXN_ACCOUNT_IDS || env.EXN_ACCOUNT_ID || '').split(',').map(x => x.trim().replace('#', '')).filter(Boolean);
-      if (u.pathname === '/api/health') return js({ version: '1.7', stocks: !!env.TD_API_KEY, steps: await health(env, ids) });
+      if (u.pathname === '/api/health') return js({ version: '1.8', stocks: !!env.TD_API_KEY, steps: await health(env, ids) });
+      // this week's high-impact economic news (Forex Factory's public export), for the app's news filter; cached for an hour
+      if (u.pathname === '/api/calendar') {
+        const ev = await cached('cal', 3600e3, async () => {
+          const r = await fetch('https://nfs.faireconomy.media/ff_calendar_thisweek.json', { headers: { 'User-Agent': UA } });
+          if (!r.ok) throw new Err(502, 'calendar http ' + r.status);
+          const j = await r.json().catch(() => []);
+          return (Array.isArray(j) ? j : []).filter(x => x && x.impact === 'High')
+            .map(x => ({ t: Date.parse(x.date), c: String(x.country || '').slice(0, 4), title: String(x.title || '').slice(0, 80) }))
+            .filter(x => isFinite(x.t));
+        }, 24 * 3600e3);
+        return js({ events: ev });
+      }
       // US stock candles: /api/stocks?symbol=AAPL&interval=1h&bars=300 (intervals 15m, 1h, 4h, 1d)
       if (u.pathname === '/api/stocks') {
         if (!env.TD_API_KEY) return js({ error: 'TD_API_KEY is missing on the relay', setup: true }, 501);

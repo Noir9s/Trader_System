@@ -1,6 +1,6 @@
 # Trade Analyzer
 
-**Version 4.8** · Created by **Nine**
+**Version 4.9** · Created by **Nine**
 
 A browser-based chart analysis tool that works on desktop and phone. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), reads several timeframes at once, and backtests the exact same rule it uses for the live signal.
 
@@ -246,3 +246,20 @@ O valor esperado de um sinal confirmado soma esses 0,03R medidos. Os sinais ráp
 
 **Só Exness.** Saíram as ações pela Twelve Data e a importação da XTB. Ações da Exness (quando a tua conta tem) entram como
 qualquer ativo, pela lista do Radar. O relay 1.7 continua funcionando; o segredo `TD_API_KEY` pode ser apagado no Cloudflare.
+
+## v4.9: filtro de notícias e proteção contra a mesma aposta
+
+**Notícias de alto impacto.** Com o relay 1.8, o app lê o calendário econômico da semana (só alto impacto) e cruza com as
+moedas de cada ativo: as duas moedas de um par, a moeda do país de um índice, e dólar para ouro, petróleo, índices dos EUA e cripto.
+Um sinal com notícia dessas moedas entre 30 minutos antes do candle de confirmação e 30 minutos depois da entrada vira
+**NÃO ENTRE**, com o nome e o horário da notícia. O quadro de sinais ao vivo mostra as notícias de alto impacto do dia.
+Teste em BTC, ETH e SOL (2018–2026): sinais confirmados com o Payroll dos EUA nessa janela perderam de 3 a 8 vezes mais
+(poucos casos, sem prova estatística); outras notícias das 8:30 de Nova Iorque deram resultado misto. Na Exness o spread
+também abre nesses minutos, o que os dados da Binance não mostram. É uma regra de proteção, não uma promessa de ganho.
+
+**A mesma aposta duas vezes.** Quando dois sinais vivos são, na prática, a mesma posição (o mesmo ativo em dois tempos
+gráficos, ou dois ativos com correlação de 0,7 ou mais nos últimos 200 candles, no mesmo sentido), o cartão avisa
+"Mesma aposta que …" e mostra meio lote em cada, para o risco total não dobrar.
+
+Para ativar o filtro de notícias, publique o `relay/worker.js` versão 1.8 na Cloudflare (Edit code → colar → Deploy).
+Sem ele, o app avisa que o filtro precisa do relay novo e o resto funciona normalmente.

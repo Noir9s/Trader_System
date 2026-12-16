@@ -19,6 +19,11 @@ Never commit these values to GitHub and never paste them in chats.
 
 Step-by-step guide in Portuguese: `COMO-CONFIGURAR.md`.
 
+## Version 1.8
+
+- `GET /api/calendar`: this week's high-impact economic news (Forex Factory's public weekly export), cached for an hour,
+  for the app's news filter. No key needed.
+
 ## Version 1.7
 
 The app stopped using `/api/stocks` in version 4.8; the endpoint stays for older app versions and the `TD_API_KEY` secret can be deleted.
