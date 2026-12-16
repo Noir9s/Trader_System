@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>document.documentElement.classList.add('boot');setTimeout(function(){document.documentElement.classList.remove('boot')},2500)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Trade Analyzer</title>
 <meta name="author" content="Nine">
@@ -464,6 +465,7 @@ body[data-tab=today] .t-chart,body[data-tab=today] .t-signal{display:none}
 .t-today{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:14px;align-items:start}
 .dy-main{display:grid;gap:14px;align-content:start}
 .dy-side{display:grid;gap:14px;align-content:start}
+html.boot .main{visibility:hidden}   /* first frame: app shell only, content appears once drawn (no jumps) */
 .day-hero.nodata{min-height:414px}
 .day-hero{--st:var(--mu);position:relative;overflow:hidden;padding:24px 24px 18px;border-color:color-mix(in srgb,var(--st) 35%,var(--line))}
 .day-hero::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--st)}
@@ -3508,7 +3510,7 @@ function tab(n){const mb=$('#morebox');if(n==='more'){mb.hidden=!mb.hidden;retur
 document.querySelectorAll('.nav,#morebox').forEach(n=>n.addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.tab)}));
 ['input','change'].forEach(ev=>$('.t-set').addEventListener(ev,e=>{if(e.target.id!=='lang'&&e.target.matches('input,select'))setDirty(true)}));
 if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister())).catch(()=>{});
-fill();markTf();showChip();tab('today');setTxt('status','stopped');applyLang();loadAssets().then(()=>{pfFill();rdFill();if(cfg.autoRun!==false)start();else check();setTimeout(pfRun,4000);setTimeout(rdScan,9000);setTimeout(alCheck,4000);setTimeout(()=>lvScan(true),15000)});
+fill();markTf();showChip();tab('today');setTxt('status','stopped');applyLang();requestAnimationFrame(()=>document.documentElement.classList.remove('boot'));loadAssets().then(()=>{pfFill();rdFill();if(cfg.autoRun!==false)start();else check();setTimeout(pfRun,4000);setTimeout(rdScan,9000);setTimeout(alCheck,4000);setTimeout(()=>lvScan(true),15000)});
 $('#rd-pill').onclick=()=>tab('rd');loadChart();setInterval(()=>pfRun(),3*3600e3);
 </script>
 </body>
