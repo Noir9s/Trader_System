@@ -1,6 +1,6 @@
 # Trade Analyzer
 
-**Version 4.6** · Created by **Nine**
+**Version 4.7** · Created by **Nine**
 
 A browser-based chart analysis tool that works on desktop and phone. It loads the tradable assets straight from the exchange, shows a live candlestick chart (REST + WebSocket), reads several timeframes at once, and backtests the exact same rule it uses for the live signal.
 
@@ -207,3 +207,17 @@ Esses sinais ficam escondidos por padrão, e a qualidade do sinal passou a conta
 
 **Correções.** A lista de sinais só é redesenhada quando muda (antes era a cada segundo), o que alivia o celular.
 Também removi textos duplicados nas traduções.
+
+## v4.7: revisão de qualidade (velocidade, acessibilidade, traduções)
+
+Medido com o Lighthouse (a ferramenta do Google) e com o axe (padrão WCAG 2.1 AA de acessibilidade), em todas as abas:
+- **Acessibilidade 100** no Lighthouse e **nenhum problema** no axe, no PC e no celular. Ganhou título principal para leitores de tela,
+  abas de Sinais e Backtest anunciadas como abas, contraste do número da versão e rótulos corrigidos.
+- **Velocidade:** a fonte não trava mais a abertura. O conteúdo não pula enquanto os dados chegam (a mudança de layout caiu de 0,41 para 0,03).
+  O trabalho pesado em segundo plano (estatísticas de 5000 candles por gráfico) começa só depois que a primeira tela está pronta.
+  No celular, os painéis não usam mais o desfoque de vidro, que custava caro para desenhar e quase não mudava o visual.
+  Na abertura, o app baixa cerca de 2,4 MB em vez de 14 MB.
+- **Binance:** os preços públicos vêm primeiro do endereço de dados oficial da Binance (data-api.binance.vision), que funciona em qualquer país,
+  sem a tentativa que falhava antes. Os dados de futuros passam pelo relay quando ele está configurado.
+- **Traduções:** 125 textos em espanhol estavam em português e foram traduzidos. Textos antigos que citavam versões velhas do relay foram atualizados.
+- **Celular:** a linha de preços do gráfico quebra em duas linhas em telas estreitas, em vez de cortar os números.
