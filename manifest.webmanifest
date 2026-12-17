@@ -1,6 +1,6 @@
 {
-  "name": "Trade Analyzer",
-  "short_name": "Analyzer",
+  "name": "Trader System",
+  "short_name": "Trader System",
   "description": "Personal chart analysis tool. Created by Nine.",
   "start_url": "./",
   "scope": "./",

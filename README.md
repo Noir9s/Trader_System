@@ -1,4 +1,4 @@
-# Trade Analyzer
+# Trader System
 
 **Version 5.0** · Created by **Nine**
 
