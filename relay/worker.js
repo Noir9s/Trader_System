@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Trade Analyzer relay for the Exness Trader API (read-only market data). v1.8
+// Trader System relay for the Exness Trader API (read-only market data). v1.8
 // Created by Nine. Runs on a free Cloudflare Worker. Keeps your keys on the server,
 // signs each request (Ed25519) and gives the app simple JSON and WebSocket endpoints.
 // Follows the official spec: https://www.exness-api.com/openapi/trading.public.yaml

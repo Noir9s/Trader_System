@@ -1,6 +1,6 @@
 # Exness relay (Cloudflare Worker)
 
-Small free server that sits between the Trade Analyzer app and the Exness Trader API.
+Small free server that sits between the Trader System app and the Exness Trader API.
 It holds your **read-only** API key, signs every request (Ed25519) and returns candles,
 the instrument list and live ticks to the app.
 
